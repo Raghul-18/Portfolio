@@ -1,3 +1,92 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
-body { margin: 0; padding: 0; overflow-x: hidden; }
+/* One shared edge for every section, and room for the trail at the bottom */
+:root { --gutter: max(48px, calc((100vw - 1344px) / 2)); --trail: 44px; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+body { margin: 0; padding: 0 0 var(--trail); overflow-x: hidden; background: #121212; }
+
+@media (max-width: 768px) {
+  .site-nav { padding: 9px 20px !important; }
+  .site-nav > div:first-child { white-space: nowrap; }
+  .site-nav > div:first-child span { max-width: 165px; white-space: normal; }
+}
+
+/* Journey trail */
+.journey { position: fixed; z-index: 98; left: 0; right: 0; bottom: 0; height: var(--trail); padding: 0 var(--gutter); display: grid; grid-template-columns: auto 1fr; gap: 56px; align-items: center; background: var(--bg); border-top: 1px solid rgba(128,128,128,.16); font: 11px 'Fira Code', monospace; color: var(--mid); }
+.journey button { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.journey-term { display: flex; align-items: center; gap: 9px; transition: color .2s; } .journey-term:hover { color: var(--white) !important; } .journey-term kbd { padding: 1px 7px; border: 1px solid rgba(128,128,128,.35); border-radius: 5px; font: inherit; }
+.journey-track { position: relative; height: 100%; margin-right: 8px; }
+.journey-stop i { width: 6px; height: 6px; border-radius: 50%; background: rgba(128,128,128,.55); transition: background .3s, box-shadow .3s; } .journey-stop.past i { background: var(--mid); } .journey-stop.here i { background: var(--stop); box-shadow: 0 0 0 3px color-mix(in srgb, var(--stop) 25%, transparent); }
+.journey-line { position: absolute; left: 0; right: 0; top: 24px; height: 2px; background: repeating-linear-gradient(90deg, rgba(128,128,128,.4) 0 5px, transparent 5px 10px); }
+.journey-line i { display: block; height: 100%; width: 0; background: var(--mid); }
+.journey-walker { position: absolute; z-index: 1; bottom: 20px; left: 0; margin-left: -13px; pointer-events: none; }
+.journey-walker > svg { transition: transform .2s; }
+.journey-walker[data-dir=back] { scale: -1 1; }
+.journey-walker .leg-b { transform: translateY(-1px); }
+.journey-walker.walking .leg-a { animation: step .2s steps(2) infinite; }
+.journey-walker.walking .leg-b { animation: step .2s steps(2) .1s infinite; }
+@keyframes step { from { transform: none; } to { transform: translateY(-4px); } }
+.journey-stop { position: absolute; top: 18px; height: 26px; padding: 8px 6px 0 !important; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: color .2s; }
+.journey-stop:hover, .journey-stop.here { color: var(--white); }
+.journey-stop:first-of-type { transform: none; margin-left: -6px; }
+.journey-stop:last-of-type { transform: translateX(-100%); margin-left: 6px; }
+@media (max-width: 1000px) {
+  .journey { gap: 24px; padding: 0 20px; } .journey-term span { display: none; } .journey-term { padding: 10px 0 !important; }
+}
+@media (max-width: 600px) {
+  /* room for one name at a time */
+  .journey-stop:not(.here) span { display: none; } .journey-stop { padding: 8px 10px 0 !important; }
+}
+@media (max-width: 768px) {
+  .article-card { grid-template-columns: 1fr !important; }
+}
+@media (prefers-reduced-motion: reduce) { .journey * { animation: none !important; } }
+
+/* ── Cards: one surface, one motion ── */
+.card { --ease: cubic-bezier(.22,1,.36,1); --glow: 167,139,250; position: relative; border-radius: 16px; background: var(--panel); color: inherit; text-decoration: none; transition: transform .45s var(--ease), box-shadow .45s var(--ease), background .3s; }
+.card.lift:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -20px rgba(0,0,0,.55); }
+.card.lift:active { transform: translateY(-1px) scale(.995); transition-duration: .1s; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 11px/1.5 'Fira Code', monospace; color: var(--mid); padding: 3px 9px; border-radius: 6px; background: var(--panel-2); transition: color .3s, background .3s; }
+.card:hover .chip { color: var(--light); }
+.chip.accent, .card:hover .chip.accent { color: var(--main); }
+
+.project-slot { margin-bottom: 28px; }
+.project-slot:last-child { margin-bottom: 0; }
+.project-card { display: grid; grid-template-columns: 1fr 1.15fr; min-height: 480px; border-radius: 20px; overflow: hidden; }
+.project-text { display: flex; flex-direction: column; padding: 36px; }
+.project-top { display: flex; align-items: center; gap: 8px; margin-bottom: auto; padding-bottom: 28px; }
+.project-no { margin-right: auto; font: 600 13px 'Fira Code', monospace; color: var(--accent); }
+.project-no i { font-style: normal; font-weight: 400; color: var(--mid); }
+.project-text h3 { font: 700 22px/1.3 'Fira Code', monospace; color: var(--white); margin-bottom: 14px; }
+.project-text p { font-size: 13px; line-height: 1.8; color: var(--mid); margin-bottom: 8px; }
+.project-text .chips { margin-top: 14px; }
+.project-text .chip { border: 0; cursor: pointer; }
+.project-text .chip:hover, .project-text .chip.on { color: var(--white); background: rgba(var(--glow), .2); }
+.project-links { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 26px; }
+.project-links a { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--white); text-decoration: none; background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 1px no-repeat; padding-bottom: 3px; transition: background-size .45s var(--ease); }
+.project-links a:hover { background-size: 100% 1px; }
+.project-links b { font-weight: 400; transition: transform .45s var(--ease); }
+.project-links a:hover b { transform: translateX(4px); }
+@media (min-width: 1001px) and (min-height: 720px) {
+  .project-slot { position: sticky; top: calc(74px + var(--n) * 10px); }
+  .project-card { transform-origin: 50% 0; transform: scale(calc(1 - var(--cover, 0) * .05)); filter: brightness(calc(1 - var(--cover, 0) * .35)); }
+}
+
+
+.quote { transition: opacity .4s, transform .5s cubic-bezier(.22,1,.36,1), filter .4s; }
+.quote.out { opacity: 0; transform: translateY(8px); filter: blur(4px); }
+.quote { display: inline-block; }
+
+/* Filtering slides projects to their new place */
+::view-transition-group(*) { animation-duration: .5s; animation-timing-function: cubic-bezier(.22,1,.36,1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }
+.site-nav { view-transition-name: site-nav; }
+.journey { view-transition-name: journey; }
+::view-transition-group(site-nav), ::view-transition-group(journey) { z-index: 10; }
+
+@media (prefers-reduced-motion: reduce) { .card, .card *, .quote { transition: none !important; } }
+
+
+/* solid surfaces: a panel on the page, then a control on a panel */
+#root * { --panel: color-mix(in srgb, var(--white) 10%, var(--bg)); --panel-2: color-mix(in srgb, var(--white) 18%, var(--bg)); }
