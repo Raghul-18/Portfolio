@@ -1,4 +1,13 @@
-import { useState, useEffect, useRef } from "react";
+import { Fragment, useState, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
+import Journey from "./Journey";
+import { RoleCards, RolePoints, RoleShow } from "./Roles";
+import { useMedia, useSwipe } from "./swipe";
+import { BRIGHT, DEEP, RGB, tones } from "./palette";
+import SnakeField from "./SnakeField";
+import DotScene from "./DotScene";
+import Intro from "./Intro";
+import "./cards.css";
 
 /* ─── GOOGLE FONTS ─── */
 const FontLink = () => (
@@ -6,7 +15,7 @@ const FontLink = () => (
 );
 
 /* ─── DATA ─── */
-const ROLES = ["Full-Stack Developer", "UI/UX Designer"];
+const ROLES = ["Integration Engineer", "Full-Stack Developer", "UI/UX Designer"];
 
 /* ─── HERO TITLE COLOR PAIRS ─── */
 const COLOR_COMBOS = [
@@ -23,14 +32,11 @@ const COLOR_COMBOS = [
 
 /* ─── ANIMATED GRADIENT MESH ─── */
 function GradientMesh({ dark }) {
-  const colors = dark
-    ? ["#7c3aed","#2563eb","#059669","#7c3aed"]
-    : ["#a78bfa","#60a5fa","#34d399","#a78bfa"];
   return (
     <div style={{ position:"absolute", inset:0, overflow:"hidden", pointerEvents:"none", zIndex:0 }}>
-      <div style={{ position:"absolute", width:"70%", height:"70%", top:"-20%", left:"-10%", borderRadius:"50%", background:`radial-gradient(circle, ${colors[0]}18 0%, transparent 70%)`, animation:"floatA 12s ease-in-out infinite", filter:"blur(40px)" }} />
-      <div style={{ position:"absolute", width:"60%", height:"60%", bottom:"-10%", right:"-10%", borderRadius:"50%", background:`radial-gradient(circle, ${colors[1]}14 0%, transparent 70%)`, animation:"floatB 10s ease-in-out infinite 2s", filter:"blur(50px)" }} />
-      <div style={{ position:"absolute", width:"40%", height:"40%", top:"40%", right:"20%", borderRadius:"50%", background:`radial-gradient(circle, ${colors[2]}10 0%, transparent 70%)`, animation:"floatA 14s ease-in-out infinite 4s", filter:"blur(35px)" }} />
+      <div style={{ position:"absolute", width:"70%", height:"70%", top:"-20%", left:"-10%", borderRadius:"50%", background:`radial-gradient(circle, rgba(${RGB[0]},.09) 0%, transparent 70%)`, animation:"floatA 12s ease-in-out infinite", filter:"blur(40px)" }} />
+      <div style={{ position:"absolute", width:"60%", height:"60%", bottom:"-10%", right:"-10%", borderRadius:"50%", background:`radial-gradient(circle, rgba(${RGB[1]},.08) 0%, transparent 70%)`, animation:"floatB 10s ease-in-out infinite 2s", filter:"blur(50px)" }} />
+      <div style={{ position:"absolute", width:"40%", height:"40%", top:"40%", right:"20%", borderRadius:"50%", background:`radial-gradient(circle, rgba(${RGB[2]},.06) 0%, transparent 70%)`, animation:"floatA 14s ease-in-out infinite 4s", filter:"blur(35px)" }} />
       <div style={{ position:"absolute", inset:0, backgroundImage: dark ? "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.03) 1px, transparent 0)" : "radial-gradient(circle at 1px 1px, rgba(0,0,0,0.04) 1px, transparent 0)", backgroundSize:"32px 32px" }} />
     </div>
   );
@@ -49,13 +55,29 @@ function AnimWord({ text, color, delay = 0, align = "left" }) {
 
 const WORK = [
 {
-  id: 1, date: "Jun 2025", dur: "May 2026", company: "Oracle Financial Services Software (OFSS)",
+  id: 4, date: "Now", company: "Complyance", role: "Integration Engineer",
+  about: "Building the unified e-invoicing platform, and the agentic connectors that feed it.",
+  tint: "#1874ff",
+  shows: [
+    ["globe", "One platform", "Invoices from different business systems, checked against each country's rules and sent on their way."],
+    ["sync", "Two-way sync", "Agentic connectors carry records in both directions, so each business system and the platform match."],
+  ],
+  bullets: [
+    "Core product|Backend services and the screens people use every day, from company set-up to sales and purchase documents, in five languages.",
+    "Agentic connectors|Secure sign-in, guided set-up and two-way sync. Later edits in the source system are caught and flagged for review.",
+    "Tax rules|Tax IDs, credit notes and reverse charge are checked against each country's rules before anything is sent.",
+  ],
+},
+{
+  id: 1, date: "Jun 2025", dur: "May 2026", company: "Oracle Financial Services Software (OFSS)", short: "Oracle OFSS",
   location: "Chennai, India", role: "Associate Consultant, Delivery Innovation Hub", type: "Full-time",
+  about: "Took two enterprise products from schema design to deployment.",
+  mark: "latency", tint: "#c74634",
+  win: ["60% lower latency", "in the API, by giving each type of database work its own connection pool."],
   bullets: [
     "── Ricoh Capital · B2B Lending & Leasing SaaS ──",
     "Built mobile responsive frontend workflows for originator onboarding, KYC verification, credit assessment and contract management using React and Tailwind CSS.",
     "Designed PostgreSQL schema on Supabase, wrote migrations for evolving data models and structured queries for multi role lending workflows without impacting existing data.",
-    "Reduced API latency by 60 percent by introducing multiple connection pools scoped to different database task types.",
     "Containerized the platform using Docker enabling smooth deployments and faster feature releases.",
     "── Insurify · Insurance Self Service Portal ──",
     "Built mobile responsive portal on Oracle Visual Builder Cloud Service with IAM based RBAC for secure multi role access.",
@@ -65,19 +87,24 @@ const WORK = [
   {
     id: 2, date: "Nov 2024", dur: "May 2025", company: "Bluestock Fintech",
     location: "Remote", role: "Software Development Intern", type: "Internship",
+    about: "Built the web app and APIs behind live IPO data.",
+    mark: "market", tint: "#6246ca",
+    win: ["Thousands of users", "reading company details, price bands and listing numbers from these APIs."],
     bullets: [
-      "Developed web application and REST APIs serving IPO data to thousands of users with company details, price bands, and real-time listing metrics.",
-      "Built scalable API endpoints for current market prices with optimized latency, ensuring seamless data flow.",
-      "Integrated downloadable RHP and DRHP PDFs with responsive design, enhancing accessibility across devices.",
+      "Live prices|Built scalable API endpoints for current market prices with optimized latency, ensuring seamless data flow.",
+      "Documents|Integrated downloadable RHP and DRHP PDFs with responsive design, enhancing accessibility across devices.",
     ],
   },
   {
     id: 3, date: "Mar 2024", dur: "Jul 2024", company: "Jithwa Solutions",
     location: "Chennai, India", role: "Full Stack Intern", type: "Internship",
+    about: "My first professional work, on both sides of the stack.",
+    mark: "layers", tint: "#4b4b52",
+    win: ["Front to back", "React interfaces and the REST APIs that feed them."],
     bullets: [
-      "Developed responsive web applications using ReactJS, HTML, and Tailwind CSS with cross-device compatibility.",
-      "Designed and implemented RESTful APIs integrating frontend components with backend services for dynamic content.",
-      "Utilized Git and JIRA for version control and agile project management, conducting code reviews to maintain quality.",
+      "Interfaces|Developed responsive web applications using ReactJS, HTML, and Tailwind CSS with cross-device compatibility.",
+      "APIs|Designed and implemented RESTful APIs integrating frontend components with backend services for dynamic content.",
+      "Teamwork|Used Git and JIRA for version control and agile project management, conducting code reviews to maintain quality.",
     ],
   },
 ];
@@ -85,23 +112,21 @@ const WORK = [
 /* status: live | opensource | indev | private */
 const PROJECTS = [
   {
-    id: 7, tags: ["Python", "Machine Learning", "Continual Learning", "Algorithm", "AI"],
-    name: "DRIFT", status: ["opensource"],
-    desc: [
-      "DRIFT (Dynamic Radius Intelligence with Forgetting Tolerance) — an algorithm designed to prevent catastrophic forgetting in AI systems through adaptive memory protection and continual learning.",
-      "Published research exploring why AI assistants lose prior knowledge during training updates, and a mathematical framework to stop it with adaptive radius-based memory retention.",
-    ],
-    visual: "drift", rev: true,
+    id: 7, tags: ["Python", "Machine Learning", "Continual Learning", "Algorithm"], areas: ["AI"],
+    name: "DRIFT", status: ["research"],
+    hook: "Helps AI learn new things without forgetting old ones.",
+    why: "When a model is trained on something new, it tends to lose what it knew before.",
+    how: "Each memory gets a protected radius that adapts as training goes on.",
+    scene: "drift", caption: "Protected memories survive training", color: RGB[0],
     articleLink: "https://medium.com/@raghul01020405/i-built-an-algorithm-to-stop-ai-from-forgetting-heres-what-i-found-8c8ad6125741",
   },
   {
-    id: 1, tags: ["Golang", "TypeScript", "Gin", "NextJs", "PostgreSQL", "Redis"],
+    id: 1, tags: ["Golang", "TypeScript", "Gin", "NextJs", "PostgreSQL", "Redis"], areas: ["Backend"],
     name: "Gostat", status: ["indev"],
-    desc: [
-      "GOStat — a cutting-edge microservice-based application designed to handle HTTP request authentication and statistics with finesse.",
-      "This project comprises several key microservices, each contributing to its overall functionality and prowess.",
-    ],
-    visual: "gostat",
+    hook: "Turns raw HTTP traffic into statistics you can read.",
+    why: "Requests need to be checked and counted without slowing anything down.",
+    how: "Small Go services authenticate each request, then store the numbers in PostgreSQL and Redis.",
+    scene: "gostat", caption: "Noisy traffic in, clear statistics out", color: RGB[1],
   },
   /* Kana Master — temporarily hidden
   {
@@ -126,63 +151,57 @@ const PROJECTS = [
   },
   */
   {
-    id: 4, tags: ["WebSockets", "Golang", "React", "Redis", "PostgreSQL"],
-    name: "Distributed Real-Time Chat", status: ["live"],
-    desc: [
-      "Engineered multi-room chat using WebSockets with low-latency message broadcast and scalable handling.",
-      "Designed efficient message routing with concurrency-safe operations supporting multiple parallel users.",
-    ],
-    visual: "chat", rev:true,
+    id: 4, tags: ["WebSockets", "TypeScript", "NextJs", "React", "Express"], areas: ["Backend", "Full-Stack"],
+    name: "Distributed Real-Time Chat", status: ["opensource"],
+    hook: "Group chat where everyone sees a message the moment it is sent.",
+    why: "Many rooms are active at once, and each message must reach only the right people.",
+    how: "An Express and Socket.IO server handles the rooms, with Next.js and TypeScript in front.",
+    scene: "chat", caption: "Every room talking at once", color: RGB[2],
     githubLink: "https://github.com/Raghul-18/Let-s-Txt.git",
   },
   {
-    id: 5, tags: ["Python", "RAG", "LangChain", "Vector DB", "FastAPI"],
+    id: 5, tags: ["Python", "RAG", "LangChain", "Vector DB", "FastAPI"], areas: ["AI", "Full-Stack"],
     name: "Universal AI Chatbot", status: ["opensource"],
-    desc: [
-      "Built domain-adaptive chatbot using Retrieval-Augmented Generation with vector-based knowledge retrieval.",
-      "Optimized search indexing workflows to decrease retrieval latency and enhance response accuracy.",
-    ],
-    visual: "ai",
+    hook: "Turn any AI model into your own, without training one.",
+    why: "A base model knows nothing about you or your work, and building a new one is out of reach.",
+    how: "Pick a base model, then wrap it with your instructions, knowledge base and tools. Self-hosted, built on Open WebUI.",
+    scene: "wrap", caption: "Same base model, wrapped into your own", color: RGB[3],
     githubLink: "https://github.com/Raghul-18/universal_chatbot.git",
   },
   {
-    id: 6, tags: ["React", "Supabase", "PostgreSQL", "React Query", "Zustand"],
+    id: 6, tags: ["React", "Supabase", "PostgreSQL", "React Query", "Zustand"], areas: ["Full-Stack"],
     name: "Lender", status: ["private", "indev"],
-    desc: [
-      "Full-stack B2B lending & leasing platform with role-based access for admins, originators, and customers — covering onboarding, deal submission, credit review, contract lifecycle, and a self-service customer portal.",
-      "Features multi-step onboarding with document upload, admin deal queue with contract generation, CRM with prospect pipeline, quote builder, amendment requests, and automated payment status tracking via Supabase Edge Functions.",
-    ],
-    visual: "zoro", rev: true,
-    githubLink: "https://github.com/Raghul-18/Lender.git",
+    hook: "Leasing in one place, from onboarding to the last payment.",
+    why: "Originators, admins and customers all need different views of the same deal.",
+    how: "One platform for documents, credit review, contracts and quotes, with payments tracked by Supabase Edge Functions.",
+    scene: "lender", caption: "Out in one go, back in instalments", color: RGB[4],
   },
 ];
 
+const AREAS = ["AI", "Backend", "Full-Stack"];
+
 const STATUS_CONFIG = {
-  live:       { label: "Live",           dot: "#22c55e", bg: "rgba(34,197,94,0.12)",  border: "rgba(34,197,94,0.25)" },
-  opensource: { label: "Open Source",    dot: "#3b82f6", bg: "rgba(59,130,246,0.12)", border: "rgba(59,130,246,0.25)" },
-  indev:      { label: "In Development", dot: "#eab308", bg: "rgba(234,179,8,0.12)",  border: "rgba(234,179,8,0.25)" },
-  private:    { label: "Private",        dot: "#a855f7", bg: "rgba(168,85,247,0.12)", border: "rgba(168,85,247,0.25)" },
+  live:       { label: "Live" },
+  research:   { label: "Research" },
+  opensource: { label: "Open Source" },
+  indev:      { label: "In Development" },
+  private:    { label: "Private" },
 };
 
-const SKILLS = [
-  { label: "Python",       dots: 4 },
-  { label: "Golang",       dots: 4 },
-  { label: "React/Next",   dots: 5 },
-  { label: "TypeScript",   dots: 4 },
-  { label: "PostgreSQL",   dots: 4 },
-  { label: "Docker",       dots: 3 },
-  { label: "Figma",        dots: 4 },
-  { label: "Node.js",      dots: 4 },
-  { label: "UI/UX Design", dots: 4 },
+/* What I do, each with somewhere to see it */
+const DOES = [
+  { title: "Connect systems", text: "Connectors that sign in securely, keep both sides in sync and check the data before it leaves.", link: "See my current role", role: 4 },
+  { title: "Build products",  text: "Full-stack apps, from the database schema and APIs to the interface and the Docker deployment.", link: "See the Oracle work", role: 1 },
+  { title: "Explore AI",      text: "Research into how models forget, and tools that answer from your own documents.", link: "See the AI projects", area: "AI" },
 ];
 
-const SKILL_CARDS = [
-  { title: "Backend",    items: "Python . Golang · Node.js · Gin · REST APIs · Microservices · WebSockets" },
-  { title: "Frontend",   items: "React · NextJs · ReactNative · TypeScript · Tailwind CSS" },
-  { title: "Cloud & DB", items: "OCI · Oracle VBCS · PostgreSQL · Redis · MongoDB" },
-  { title: "Design",     items: "Figma · Adobe XD · Prototyping · Wireframing · UI/UX" },
-  { title: "DevOps",     items: "Docker · Git · JIRA · Kafka · CI/CD · Linux" },
-  { title: "Learning",   items: "Rust · Kubernetes · LLM Fine-tuning", learning: true },
+const STACK = [
+  { title: "Backend", items: ["Python", "Golang", "Node.js", "Gin", "REST APIs", "Microservices", "WebSockets"] },
+  { title: "Frontend", items: ["React", "NextJs", "ReactNative", "TypeScript", "Tailwind CSS"] },
+  { title: "Cloud & DB", items: ["OCI", "Oracle VBCS", "PostgreSQL", "Redis", "MongoDB"] },
+  { title: "Design", items: ["Figma", "Adobe XD", "Prototyping", "Wireframing", "UI/UX"] },
+  { title: "DevOps", items: ["Docker", "Git", "JIRA", "Kafka", "CI/CD", "Linux"] },
+  { title: "Learning", items: ["Rust", "Kubernetes", "LLM Fine-tuning"], learning: true },
 ];
 
 const ARTICLES_PAGES = [
@@ -218,9 +237,9 @@ const RESUME_LINK = "https://drive.google.com/file/d/1hLi_rCwOGm2qphauenxb3HcBg0
      VITE_EMAILJS_TEMPLATE_ID=your_template_id
      VITE_EMAILJS_PUBLIC_KEY=your_public_key
    ------------------------------------------------------------------ */
-const EMAILJS_SERVICE_ID  = "";
-const EMAILJS_TEMPLATE_ID = "";
-const EMAILJS_PUBLIC_KEY  = "";
+const EMAILJS_SERVICE_ID  = import.meta.env.VITE_EMAILJS_SERVICE_ID ?? "";
+const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID ?? "";
+const EMAILJS_PUBLIC_KEY  = import.meta.env.VITE_EMAILJS_PUBLIC_KEY ?? "";
 
 /* ─── DINO SOUND ENGINE (Web Audio API — no external files needed) ─── */
 function createDinoSounds() {
@@ -310,7 +329,6 @@ const CloseIcon    = () => <svg width="20" height="20" viewBox="0 0 24 24" fill=
 const SunIcon      = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>;
 const MoonIcon     = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>;
 const DownloadIcon = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
-const ChevronUp    = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="18,15 12,9 6,15"/></svg>;
 
 /* ─── HOOKS & HELPERS ─── */
 function useFadeIn() {
@@ -343,537 +361,30 @@ function FadeIn({ children, delay = 0, style = {}, from = "bottom" }) {
 function StatusBadge({ type }) {
   const c = STATUS_CONFIG[type];
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, background: c.bg, border: `1px solid ${c.border}`, borderRadius: 50, padding: "3px 10px", fontSize: 11, color: c.dot, fontFamily: "'Fira Code',monospace", whiteSpace: "nowrap" }}>
-      <span style={{ width: 6, height: 6, borderRadius: "50%", background: c.dot, display: "inline-block", flexShrink: 0 }} />
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "var(--accent)", borderRadius: 50, padding: "4px 11px", fontSize: 11, fontWeight: 600, color: "#101012", fontFamily: "'Fira Code',monospace", whiteSpace: "nowrap" }}>
       {c.label}
     </span>
   );
 }
 
 /* ─── SKILL BAR ─── */
-function DotRating({ dots, max = 5, color }) {
-  const [ref, visible] = useFadeIn();
-  const pct = (dots / max) * 100;
-  return (
-    <div ref={ref} style={{ display:"flex", alignItems:"center", gap:8, flex:1 }}>
-      <div style={{ flex:1, height:3, borderRadius:2, background:"rgba(128,128,128,0.15)", overflow:"hidden" }}>
-        <div style={{ height:"100%", width: visible ? `${pct}%` : "0%", background: color, borderRadius:2, transition:"width 1s cubic-bezier(0.22,1,0.36,1)" }} />
-      </div>
-      <span style={{ fontSize:11, color:"var(--mid)", fontFamily:"'Fira Code',monospace", flexShrink:0, width:24, textAlign:"right", fontWeight:500 }}>{dots}<span style={{ opacity:0.4 }}>/{max}</span></span>
-    </div>
-  );
-}
-
+/* Words light up in reading order as the paragraph scrolls into view */
 /* ─── SECTION HEADER ─── */
-function SectionHeader({ label, title, mb = 48 }) {
-  return (
-    <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: mb, flexWrap: "wrap", gap: 8 }}>
-      <span style={{ fontFamily: "'Fira Code',monospace", fontSize: 12, color: "var(--mid)", letterSpacing: "0.05em" }}>... /{label} ...</span>
-      <span className="work-heading" style={{ fontFamily: "'Fira Code',monospace", fontSize: "clamp(48px,7vw,80px)", fontWeight: 700, color: "var(--white)", lineHeight: 1 }}>{title}</span>
-    </div>
-  );
+function SectionHeader({ title, children }) {
+  return <div className="section-head"><h2>{title}</h2>{children}</div>;
 }
 
-/* ─── PROJECT VISUALS ─── */
-function MockPhone({ children, style = {} }) {
-  return (
-    <div style={{ width: 68, height: 136, background: "#181826", borderRadius: 14, border: "2px solid rgba(255,255,255,0.08)", display: "flex", flexDirection: "column", overflow: "hidden", ...style }}>
-      <div style={{ width: 28, height: 4, background: "rgba(255,255,255,0.07)", borderRadius: 2, margin: "6px auto 0" }} />
-      <div style={{ flex: 1, margin: 6, background: "rgba(255,255,255,0.03)", borderRadius: 8, padding: "7px 5px", display: "flex", flexDirection: "column", gap: 4 }}>{children}</div>
-    </div>
-  );
-}
-function GostatVisual() {
-  return (
-    <div style={{ display: "flex", gap: 10, width: "100%", height: "100%" }}>
-      <div style={{ flex: 1.6, background: "#242436", borderRadius: 10, position: "relative", overflow: "hidden" }}>
-        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: "linear-gradient(90deg,#7f5af0,#2cb67d)" }} />
-        <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 7 }}>
-          {["38%","62%","100%","","38%","62%","80%"].map((w, i) => w
-            ? <div key={i} style={{ height: 6, background: "rgba(255,255,255,0.05)", borderRadius: 3, width: w }} />
-            : <div key={i} style={{ height: 44, background: "rgba(255,255,255,0.03)", borderRadius: 7, margin: "4px 0" }} />)}
-        </div>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, width: 88 }}>
-        <div style={{ flex: 1, background: "linear-gradient(135deg,#1e1e32,#2a2a44)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28 }}>🦊</div>
-        <MockPhone><div style={{ background: "linear-gradient(135deg,#2a3a5a,#1a2a4a)", borderRadius: 5, height: 36, marginBottom: 4, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>🏙️</div></MockPhone>
-      </div>
-    </div>
-  );
-}
-function KanaVisual() {
-  return (
-    <div style={{ display: "flex", gap: 10, alignItems: "flex-end", height: "100%", width: "100%" }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, justifyContent: "flex-end" }}>
-        <div style={{ width: 66, height: 66, borderRadius: "50%", background: "#2a3a2a", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>🐱</div>
-        <MockPhone style={{ width: 66, height: 118 }}>
-          <div style={{ background: "rgba(255,255,255,0.12)", borderRadius: 5, height: 28, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, color: "white", fontFamily: "'Fira Code',monospace", marginBottom: 4 }}>あ</div>
-          <div style={{ height: 5, background: "rgba(255,255,255,0.05)", borderRadius: 3 }} />
-          <div style={{ height: 5, background: "rgba(255,255,255,0.05)", borderRadius: 3, width: "50%", marginTop: 4 }} />
-        </MockPhone>
-      </div>
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8, height: "90%" }}>
-        <div style={{ flex: 1, background: "#22223a", borderRadius: 10, padding: 12 }}>
-          <div style={{ fontSize: 9, color: "#6b6b80", fontFamily: "'Fira Code',monospace", marginBottom: 4 }}>Learning</div>
-          <div style={{ fontSize: 32, color: "white", fontFamily: "'Fira Code',monospace", textAlign: "center", marginTop: 8 }}>カ</div>
-        </div>
-        <div style={{ height: 52, background: "linear-gradient(135deg,#3a2a2a,#2a3a3a)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ fontSize: 10, color: "#a6a6a6", fontFamily: "'Fira Code',monospace" }}>Progress 68%</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-function AnimeVisual() {
-  return (
-    <div style={{ display: "flex", gap: 10, alignItems: "center", height: "100%", width: "100%", justifyContent: "center" }}>
-      <MockPhone style={{ width: 74, height: 148 }}>
-        <div style={{ background: "linear-gradient(135deg,#2a3a5a,#1a2a4a)", borderRadius: 6, height: 60, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, marginBottom: 5 }}>🌟</div>
-        <div style={{ height: 5, background: "rgba(255,255,255,0.05)", borderRadius: 3 }} />
-        <div style={{ height: 5, background: "rgba(255,255,255,0.05)", borderRadius: 3, width: "60%", marginTop: 4 }} />
-      </MockPhone>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <div style={{ width: 74, height: 80, background: "linear-gradient(135deg,#3a2040,#1a1030)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>⚔️</div>
-        <MockPhone style={{ width: 74, height: 90 }}>
-          <div style={{ background: "linear-gradient(180deg,#3a4a6a,#1a2a4a)", borderRadius: 5, height: 40, marginBottom: 4, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>🏙️</div>
-        </MockPhone>
-      </div>
-    </div>
-  );
-}
-function ChatVisual() {
-  const msgs = [
-    { me: false, text: "Hey, is room #general available?" },
-    { me: true,  text: "Yes! Connecting you now..." },
-    { me: false, text: "Connected ✓  128 users online" },
-  ];
-  return (
-    <div style={{ width: "100%", height: "100%", background: "#1a1a2e", borderRadius: 10, padding: 14, display: "flex", flexDirection: "column", gap: 8, justifyContent: "center" }}>
-      <div style={{ fontSize: 10, color: "#6b6b80", fontFamily: "'Fira Code',monospace", marginBottom: 4 }}># general · 128 online</div>
-      {msgs.map((m, i) => (
-        <div key={i} style={{ display: "flex", justifyContent: m.me ? "flex-end" : "flex-start" }}>
-          <div style={{ background: m.me ? "rgba(59,130,246,0.3)" : "rgba(255,255,255,0.06)", borderRadius: m.me ? "12px 12px 2px 12px" : "12px 12px 12px 2px", padding: "6px 10px", fontSize: 10, color: "#f5f5f5", maxWidth: "75%", fontFamily: "'Open Sans',sans-serif" }}>{m.text}</div>
-        </div>
-      ))}
-      <div style={{ display: "flex", gap: 6, marginTop: 4, alignItems: "center" }}>
-        <div style={{ flex: 1, height: 28, background: "rgba(255,255,255,0.04)", borderRadius: 8, border: "1px solid rgba(255,255,255,0.08)" }} />
-        <div style={{ width: 28, height: 28, background: "rgba(59,130,246,0.4)", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: "#fff" }}>↑</div>
-      </div>
-    </div>
-  );
-}
-function AIVisual() {
-  return (
-    <div style={{ width: "100%", height: "100%", background: "#1a2a1e", borderRadius: 10, padding: 14, display: "flex", flexDirection: "column", gap: 8, justifyContent: "center" }}>
-      <div style={{ fontSize: 10, color: "#6b6b80", fontFamily: "'Fira Code',monospace", marginBottom: 4 }}>RAG · Vector Search</div>
-      <div style={{ background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 8, padding: "8px 10px", fontSize: 10, color: "#86efac", fontFamily: "'Open Sans',sans-serif" }}>
-        Query: "Explain our refund policy"
-      </div>
-      <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-        {["doc_42","doc_17","doc_89"].map(d => (
-          <span key={d} style={{ background: "rgba(255,255,255,0.05)", borderRadius: 4, padding: "2px 6px", fontSize: 9, color: "#a6a6a6", fontFamily: "'Fira Code',monospace" }}>{d}</span>
-        ))}
-      </div>
-      <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 8, padding: "8px 10px", fontSize: 10, color: "#d4d4d4", fontFamily: "'Open Sans',sans-serif", lineHeight: 1.6 }}>
-        Based on retrieved context: refunds are processed within 5–7 business days...
-      </div>
-    </div>
-  );
-}
-
-function ZoroVisual() {
-  const statuses = [
-    { label: "Submitted",  color: "#60a5fa" },
-    { label: "In review",  color: "#fbbf24" },
-    { label: "Approved",   color: "#34d399" },
-    { label: "Declined",   color: "#f87171" },
-  ];
-  const rows = [
-    { ref: "ZC-2026-48201", client: "TechWorks Ltd",     amount: "£1,089/mo", st: 2 },
-    { ref: "ZC-2026-51874", client: "BuildRight Co",     amount: "£2,340/mo", st: 1 },
-    { ref: "ZC-2026-39045", client: "Sunrise Bakeries",  amount: "£420/mo",   st: 0 },
-  ];
-  return (
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-      {/* Top bar */}
-      <div style={{ background: "#12121e", borderRadius: 8, padding: "8px 12px", display: "flex", alignItems: "center", gap: 8 }}>
-        <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#f97316", flexShrink: 0 }} />
-        <span style={{ fontFamily: "'Fira Code',monospace", fontSize: 10, color: "#f97316", fontWeight: 700, letterSpacing: 1 }}>ZORO CAPITAL</span>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 4 }}>
-          {["#ff5f57","#febc2e","#28c840"].map(c => (
-            <div key={c} style={{ width: 7, height: 7, borderRadius: "50%", background: c }} />
-          ))}
-        </div>
-      </div>
-      {/* KPI row */}
-      <div style={{ display: "flex", gap: 6 }}>
-        {[
-          { label: "Active contracts", val: "24",   color: "#34d399" },
-          { label: "Portfolio value",  val: "£2.4M", color: "#60a5fa" },
-          { label: "Pending review",   val: "7",    color: "#fbbf24" },
-        ].map(k => (
-          <div key={k.label} style={{ flex: 1, background: "#1a1a2e", borderRadius: 7, padding: "7px 8px" }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: k.color, fontFamily: "'Fira Code',monospace" }}>{k.val}</div>
-            <div style={{ fontSize: 8, color: "#6b6b80", marginTop: 1, lineHeight: 1.3 }}>{k.label}</div>
-          </div>
-        ))}
-      </div>
-      {/* Deal queue rows */}
-      <div style={{ flex: 1, background: "#1a1a2e", borderRadius: 8, overflow: "hidden" }}>
-        <div style={{ padding: "5px 10px", borderBottom: "1px solid rgba(255,255,255,0.05)", display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 6 }}>
-          {["Reference","Client","Status"].map(h => (
-            <div key={h} style={{ fontSize: 8, color: "#6b6b80", fontFamily: "'Fira Code',monospace", textTransform: "uppercase", letterSpacing: .5 }}>{h}</div>
-          ))}
-        </div>
-        {rows.map((r, i) => (
-          <div key={i} style={{ padding: "6px 10px", borderBottom: i < rows.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none", display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 6, alignItems: "center" }}>
-            <div style={{ fontSize: 8, color: "#f97316", fontFamily: "'Fira Code',monospace" }}>{r.ref}</div>
-            <div style={{ fontSize: 9, color: "#d4d4d4" }}>{r.client}</div>
-            <div style={{ fontSize: 8, fontWeight: 700, color: statuses[r.st].color, background: statuses[r.st].color + "18", borderRadius: 4, padding: "1px 6px", whiteSpace: "nowrap" }}>
-              {statuses[r.st].label}
-            </div>
-          </div>
-        ))}
-      </div>
-      {/* Monthly amount */}
-      <div style={{ background: "linear-gradient(90deg,#f9731615,#60a5fa10)", border: "1px solid rgba(249,115,22,0.2)", borderRadius: 7, padding: "6px 10px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ fontSize: 9, color: "#6b6b80" }}>Monthly book</span>
-        <span style={{ fontSize: 13, fontWeight: 700, color: "#f97316", fontFamily: "'Fira Code',monospace" }}>£48,200</span>
-      </div>
-    </div>
-  );
-}
-
-// /* ─── DRIFT MINI VISUAL (crisp SVG-based, no emoji) ─── */
-// function DriftMiniVisual() {
-//   const [tick, setTick] = useState(0);
-//   useEffect(() => {
-//     const t = setInterval(() => setTick(n => n + 1), 80);
-//     return () => clearInterval(t);
-//   }, []);
-
-//   const W = 520, H = 144;
-//   const pts = 32;
-//   const forgettingPts = Array.from({ length: pts }, (_, i) => {
-//     const x = (i / (pts - 1)) * W;
-//     const y = snap(H - H * Math.exp(-i / 7) * 0.85 - 2);
-//     return `${x},${y}`;
-//   }).join(" ");
-//   const driftPts = Array.from({ length: pts }, (_, i) => {
-//     const x = snap((i / (pts - 1)) * W);
-//     const decay = Math.exp(-i / 22) * 0.82;
-//     const ripple = Math.sin(i * 0.7 + tick * 0.18) * 0.025;
-//     const y = H - H * (decay + ripple + 0.1) - 2;
-//     return `${x},${y}`;
-//   }).join(" ");
-
-//   const nodes = [
-//     { cx: 22,  cy: 28, r: 5,  label: "M₁", protected: true  },
-//     { cx: 62,  cy: 16, r: 4.5,label: "M₂", protected: true  },
-//     { cx: 104, cy: 30, r: 6,  label: "M₃", protected: false },
-//     { cx: 146, cy: 14, r: 4.5,label: "M₄", protected: true  },
-//     { cx: 186, cy: 26, r: 5,  label: "M₅", protected: true  },
-//   ];
-//   const edges = [[0,1],[1,2],[2,3],[3,4],[0,3]];
-//   const pulse = (base, i) => base + Math.sin(tick * 0.12 + i * 1.1) * 1.2;
-
-//   return (
-//     <div style={{ width:"100%", height:"100%", background:"#0d1117", display:"flex", flexDirection:"column", gap:6, padding:"12px 14px", fontFamily:"'Fira Code',monospace", overflow:"hidden" }}>
-//       {/* Header row */}
-//       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
-//         <div style={{ display:"flex", alignItems:"center", gap:5 }}>
-//           <span style={{ width:5, height:5, borderRadius:"50%", background:"#a78bfa", display:"inline-block", animation:"pulse 1.8s infinite" }} />
-//           <span style={{ fontSize:8, color:"#a78bfa", letterSpacing:"0.1em", fontWeight:700 }}>DRIFT</span>
-//         </div>
-//         <span style={{ fontSize:7, color:"#3d4a5a", letterSpacing:"0.06em" }}>MEMORY PROTECTION ACTIVE</span>
-//       </div>
-
-//       {/* Neural graph */}
-//       <div style={{ background:"#111827", borderRadius:7, padding:"6px 8px" }}>
-//         <span style={{ fontSize:7, color:"#3d4a5a", display:"block", marginBottom:4 }}>MEMORY GRAPH · T+{tick % 99 + 1}</span>
-//         <svg width="100%" viewBox="0 0 210 46" style={{ display:"block", overflow:"visible" }}>
-//           {edges.map(([a,b], i) => (
-//             <line key={i}
-//               x1={nodes[a].cx} y1={nodes[a].cy}
-//               x2={nodes[b].cx} y2={nodes[b].cy}
-//               stroke={nodes[a].protected && nodes[b].protected ? "rgba(167,139,250,0.28)" : "rgba(255,255,255,0.07)"}
-//               strokeWidth="0.9"
-//               strokeDasharray={nodes[a].protected && nodes[b].protected ? "none" : "3,3"}
-//             />
-//           ))}
-//           {nodes.map((n, i) => (
-//             <g key={i}>
-//               {n.protected && (
-//                 <circle cx={n.cx} cy={n.cy} r={pulse(n.r + 5.5, i)}
-//                   fill="none" stroke="rgba(167,139,250,0.18)" strokeWidth="0.9" />
-//               )}
-//               <circle cx={n.cx} cy={n.cy} r={pulse(n.r, i)}
-//                 fill={n.protected ? "rgba(167,139,250,0.22)" : "rgba(239,68,68,0.15)"}
-//                 stroke={n.protected ? "#a78bfa" : "#ef4444"}
-//                 strokeWidth="1.1"
-//               />
-//               <text x={n.cx} y={n.cy + 3} textAnchor="middle" fontSize="5.5" fill={n.protected ? "#c4b5fd" : "#fca5a5"} fontFamily="'Fira Code',monospace">{n.label}</text>
-//             </g>
-//           ))}
-//         </svg>
-//       </div>
-
-//       {/* Retention curves */}
-//       <div style={{ background:"#111827", borderRadius:7, padding:"5px 8px", flex:1 }}>
-//         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:3 }}>
-//           <span style={{ fontSize:7, color:"#3d4a5a" }}>RETENTION OVER TIME</span>
-//           <div style={{ display:"flex", gap:8 }}>
-//             <span style={{ fontSize:6.5, color:"#ef4444", display:"flex", alignItems:"center", gap:2 }}>
-//               <svg width="10" height="3" viewBox="0 0 10 3"><line x1="0" y1="1.5" x2="10" y2="1.5" stroke="#ef4444" strokeWidth="1.5" strokeDasharray="2,2"/></svg>
-//               No protection
-//             </span>
-//             <span style={{ fontSize:6.5, color:"#a78bfa", display:"flex", alignItems:"center", gap:2 }}>
-//               <svg width="10" height="3" viewBox="0 0 10 3"><line x1="0" y1="1.5" x2="10" y2="1.5" stroke="#a78bfa" strokeWidth="1.5"/></svg>
-//               DRIFT
-//             </span>
-//           </div>
-//         </div>
-//         <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display:"block" }}>
-//           {[0.25,0.5,0.75].map(f => (
-//             <line key={f} x1="0" y1={H*f} x2={W} y2={H*f} stroke="rgba(255,255,255,0.035)" strokeWidth="1"/>
-//           ))}
-//           <polyline points={forgettingPts} fill="none" stroke="#ef4444" strokeWidth="1.2" strokeDasharray="3,3" opacity="0.7"/>
-//           <polyline points={`0,${H} ${driftPts} ${W},${H}`} fill="rgba(167,139,250,0.07)" stroke="none"/>
-//           <polyline points={driftPts} fill="none" stroke="#a78bfa" strokeWidth="1.5" opacity="0.9"/>
-//         </svg>
-//       </div>
-
-//       {/* Stats row */}
-//       <div style={{ display:"flex", gap:4 }}>
-//         {[
-//           { label:"Radius", val:"adaptive", color:"#a78bfa" },
-//           { label:"FT Score", val:(0.91 + Math.sin(tick*0.05)*0.02).toFixed(2), color:"#34d399" },
-//           { label:"Forgetting", val:"↓ 73%", color:"#fbbf24" },
-//         ].map(s => (
-//           <div key={s.label} style={{ flex:1, background:"rgba(255,255,255,0.025)", border:"1px solid rgba(255,255,255,0.05)", borderRadius:5, padding:"3px 5px" }}>
-//             <div style={{ fontSize:6.5, color:"#3d4a5a", marginBottom:1 }}>{s.label}</div>
-//             <div style={{ fontSize:8, fontWeight:700, color:s.color }}>{s.val}</div>
-//           </div>
-//         ))}
-//       </div>
-//     </div>
-//   );
-// }
-
-function DriftMiniVisual() {
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    const t = setInterval(() => setTick(n => n + 1), 80);
-    return () => clearInterval(t);
-  }, []);
-
-  // 🔥 Retina resolution
-  const W = 520, H = 144;
-  const pts = 40;
-
-  const snap = (n) => Math.round(n * 2) / 2;
-
-  // 🔥 Smooth path generator (instead of polyline)
-  const buildPath = (points) => {
-    let d = `M ${points[0][0]} ${points[0][1]}`;
-    for (let i = 1; i < points.length - 1; i++) {
-      const [x0, y0] = points[i - 1];
-      const [x1, y1] = points[i];
-      const [x2, y2] = points[i + 1];
-
-      const cx = (x1 + x2) / 2;
-      const cy = (y1 + y2) / 2;
-
-      d += ` Q ${x1} ${y1} ${cx} ${cy}`;
-    }
-    return d;
-  };
-
-  const forgettingArr = Array.from({ length: pts }, (_, i) => {
-    const x = snap((i / (pts - 1)) * W);
-    const y = snap(H - H * Math.exp(-i / 7) * 0.85 - 2);
-    return [x, y];
-  });
-
-  const driftArr = Array.from({ length: pts }, (_, i) => {
-    const x = snap((i / (pts - 1)) * W);
-    const decay = Math.exp(-i / 22) * 0.82;
-    const ripple = Math.sin(i * 0.7 + tick * 0.18) * 0.02;
-    const y = snap(H - H * (decay + ripple + 0.1) - 2);
-    return [x, y];
-  });
-
-  const forgettingPath = buildPath(forgettingArr);
-  const driftPath = buildPath(driftArr);
-
-  const nodes = [
-    { cx: 44,  cy: 56, r: 6,  label: "M₁", protected: true  },
-    { cx: 124, cy: 32, r: 5,  label: "M₂", protected: true  },
-    { cx: 208, cy: 60, r: 7,  label: "M₃", protected: false },
-    { cx: 292, cy: 28, r: 5,  label: "M₄", protected: true  },
-    { cx: 372, cy: 52, r: 6,  label: "M₅", protected: true  },
-  ];
-
-  const edges = [[0,1],[1,2],[2,3],[3,4],[0,3]];
-
-  const pulse = (base, i) =>
-    snap(base + Math.sin(tick * 0.12 + i * 1.1) * 1);
-
-  return (
-    <div style={{
-      width:"100%",
-      height:"100%",
-      background:"#0d1117",
-      display:"flex",
-      flexDirection:"column",
-      gap:6,
-      padding:"12px 14px",
-      fontFamily:"'Fira Code',monospace",
-      overflow:"hidden",
-      transform:"translateZ(0)"
-    }}>
-
-      {/* HEADER */}
-      <div style={{ display:"flex", justifyContent:"space-between" }}>
-        <div style={{ display:"flex", gap:5, alignItems:"center" }}>
-          <span style={{ width:5, height:5, borderRadius:"50%", background:"#a78bfa" }} />
-          <span style={{ fontSize:8, color:"#a78bfa", fontWeight:700 }}>DRIFT</span>
-        </div>
-        <span style={{ fontSize:7, color:"#3d4a5a" }}>MEMORY PROTECTION ACTIVE</span>
-      </div>
-
-      {/* GRAPH */}
-      <div style={{ background:"#111827", borderRadius:7, padding:"6px 8px" }}>
-        <span style={{ fontSize:7, color:"#3d4a5a" }}>
-          MEMORY GRAPH · T+{tick % 99 + 1}
-        </span>
-
-        <svg
-          width="100%"
-          viewBox="0 0 420 90"
-          style={{ display:"block", shapeRendering:"geometricPrecision" }}
-        >
-          <defs>
-            <filter id="glow">
-              <feGaussianBlur stdDeviation="1.2" result="b"/>
-              <feMerge>
-                <feMergeNode in="b"/>
-                <feMergeNode in="SourceGraphic"/>
-              </feMerge>
-            </filter>
-          </defs>
-
-          {edges.map(([a,b], i) => (
-            <line
-              key={i}
-              x1={nodes[a].cx} y1={nodes[a].cy}
-              x2={nodes[b].cx} y2={nodes[b].cy}
-              stroke="rgba(167,139,250,0.25)"
-              strokeWidth="1"
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
-
-          {nodes.map((n, i) => (
-            <g key={i} filter={n.protected ? "url(#glow)" : "none"}>
-              {n.protected && (
-                <circle
-                  cx={n.cx}
-                  cy={n.cy}
-                  r={pulse(n.r + 6, i)}
-                  fill="none"
-                  stroke="rgba(167,139,250,0.15)"
-                />
-              )}
-              <circle
-                cx={n.cx}
-                cy={n.cy}
-                r={pulse(n.r, i)}
-                fill={n.protected ? "rgba(167,139,250,0.25)" : "rgba(239,68,68,0.15)"}
-                stroke={n.protected ? "#a78bfa" : "#ef4444"}
-                strokeWidth="1.2"
-              />
-              <text
-                x={n.cx}
-                y={n.cy}
-                fontSize="6"
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fill={n.protected ? "#c4b5fd" : "#fca5a5"}
-              >
-                {n.label}
-              </text>
-            </g>
-          ))}
-        </svg>
-      </div>
-
-      {/* CURVES */}
-      <div style={{ background:"#111827", borderRadius:7, padding:"5px 8px", flex:1 }}>
-        <svg
-          width="100%"
-          viewBox={`0 0 ${W} ${H}`}
-          style={{ display:"block", shapeRendering:"geometricPrecision" }}
-        >
-          <path
-            d={forgettingPath}
-            fill="none"
-            stroke="#ef4444"
-            strokeWidth="1.2"
-            strokeDasharray="3,3"
-            opacity="0.7"
-            vectorEffect="non-scaling-stroke"
-          />
-
-          <path
-            d={driftPath}
-            fill="none"
-            stroke="#a78bfa"
-            strokeWidth="1.6"
-            vectorEffect="non-scaling-stroke"
-          />
-
-          <path
-            d={`${driftPath} L ${W} ${H} L 0 ${H} Z`}
-            fill="rgba(167,139,250,0.06)"
-          />
-        </svg>
-      </div>
-
-      {/* STATS */}
-      <div style={{ display:"flex", gap:4 }}>
-        {[
-          { label:"Radius", val:"adaptive", color:"#a78bfa" },
-          { label:"FT Score", val:(0.91 + Math.sin(tick*0.05)*0.02).toFixed(2), color:"#34d399" },
-          { label:"Forgetting", val:"↓ 73%", color:"#fbbf24" },
-        ].map(s => (
-          <div key={s.label} style={{
-            flex:1,
-            background:"rgba(255,255,255,0.025)",
-            border:"1px solid rgba(255,255,255,0.05)",
-            borderRadius:5,
-            padding:"3px 5px"
-          }}>
-            <div style={{ fontSize:6.5, color:"#3d4a5a" }}>{s.label}</div>
-            <div style={{ fontSize:8, fontWeight:700, color:s.color }}>{s.val}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 /* ─── HERO FEATURED ARTICLE (replaces carousel when only 1 item) ─── */
 function HeroCarousel({ dark }) {
   const a = HERO_ARTICLES[0];
   const [hovered, setHovered] = useState(false);
 
   return (
-    <div style={{ marginTop: 40, opacity: 0, animation: "fadeSlideUp 0.7s cubic-bezier(0.22,1,0.36,1) 0.75s forwards" }}>
+    <div style={{ opacity: 0, animation: "fadeSlideUp 0.7s cubic-bezier(0.22,1,0.36,1) 0.75s forwards" }}>
       {/* Label */}
       <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:12 }}>
         <span style={{ fontFamily:"'Fira Code',monospace", fontSize:10, color:"var(--mid)", letterSpacing:"0.08em" }}>... /latest-writing ...</span>
-        <span style={{ height:1, flex:1, maxWidth:60, background: dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)" }} />
+        <span style={{ height:1, flex:1, background: dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)" }} />
       </div>
 
       {/* Featured card — horizontal split */}
@@ -883,42 +394,21 @@ function HeroCarousel({ dark }) {
         rel="noreferrer"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
-        style={{
-          display: "grid",
-          gridTemplateColumns: "200px 1fr",
-          borderRadius: 16,
-          overflow: "hidden",
-          border: dark
-            ? `1px solid ${hovered ? "rgba(167,139,250,0.35)" : "rgba(255,255,255,0.08)"}`
-            : `1px solid ${hovered ? "rgba(109,40,217,0.3)"  : "rgba(0,0,0,0.08)"}`,
-          background: dark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.025)",
-          textDecoration: "none",
-          transition: "border-color 0.3s, box-shadow 0.3s, transform 0.35s cubic-bezier(0.22,1,0.36,1)",
-          transform: hovered ? "translateY(-3px)" : "none",
-          boxShadow: hovered
-            ? (dark ? "0 16px 48px rgba(0,0,0,0.5), 0 0 0 1px rgba(167,139,250,0.12)" : "0 12px 36px rgba(0,0,0,0.1)")
-            : "none",
-          maxWidth: 580,
-        }}
+        className="card lift article-card"
       >
-        {/* Left — DRIFT live visual */}
-        <div style={{ height: 160, overflow:"hidden", flexShrink:0, position:"relative" }}>
-          <DriftMiniVisual />
-          {/* Subtle right-edge fade into the card body */}
-          <div style={{ position:"absolute", top:0, right:0, width:32, height:"100%", background: dark ? "linear-gradient(to right, transparent, rgba(18,18,18,0.55))" : "linear-gradient(to right, transparent, rgba(240,240,240,0.55))", pointerEvents:"none" }} />
-        </div>
+        <div className="article-scene"><DotScene scene="forget" color={RGB[0]} dark={dark} pitch={5.5} /></div>
 
         {/* Right — text content */}
-        <div style={{ padding:"18px 20px", display:"flex", flexDirection:"column", justifyContent:"center", gap:8 }}>
+        <div style={{ padding:"14px 20px", display:"flex", flexDirection:"column", justifyContent:"center", gap:6 }}>
           {/* Badge */}
           <div style={{ display:"flex", alignItems:"center", gap:6 }}>
-            <span style={{ fontFamily:"'Fira Code',monospace", fontSize:9, color:"#a78bfa", background:"rgba(167,139,250,0.1)", border:"1px solid rgba(167,139,250,0.2)", borderRadius:50, padding:"2px 8px", letterSpacing:"0.06em" }}>FEATURED ARTICLE</span>
+            <span style={{ fontFamily:"'Fira Code',monospace", fontSize:9, color:"var(--main)", background:"var(--bg)", borderRadius:50, padding:"2px 8px", letterSpacing:"0.06em" }}>FEATURED ARTICLE</span>
           </div>
           <h4 style={{ fontFamily:"'Fira Code',monospace", fontSize:13, fontWeight:600, color:"var(--white)", lineHeight:1.45, margin:0 }}>{a.title}</h4>
-          <p style={{ fontSize:11, color:"var(--mid)", lineHeight:1.65, margin:0 }}>{a.desc}</p>
+          <p className="article-desc" style={{ fontSize:11, color:"var(--mid)", lineHeight:1.6, margin:0 }}>{a.desc}</p>
           <div style={{ display:"inline-flex", alignItems:"center", gap:6, marginTop:2 }}>
-            <span style={{ fontSize:11, fontWeight:600, color: hovered ? "#a78bfa" : "var(--light)", transition:"color 0.25s", fontFamily:"'Open Sans',sans-serif" }}>Read on Medium</span>
-            <span style={{ fontSize:13, color: hovered ? "#a78bfa" : "var(--mid)", transition:"color 0.25s, transform 0.25s", display:"inline-block", transform: hovered ? "translateX(3px)" : "none" }}>→</span>
+            <span style={{ fontSize:11, fontWeight:600, color: hovered ? "var(--main)" : "var(--light)", transition:"color 0.25s", fontFamily:"'Open Sans',sans-serif" }}>Read on Medium</span>
+            <span style={{ fontSize:13, color: hovered ? "var(--main)" : "var(--mid)", transition:"color 0.25s, transform 0.25s", display:"inline-block", transform: hovered ? "translateX(3px)" : "none" }}>→</span>
           </div>
         </div>
       </a>
@@ -934,9 +424,9 @@ function DinoMiniPreview({ dark }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx    = canvas.getContext("2d");
-    const W = canvas.width  = 500;
+    const W = canvas.width  = Math.max(300, canvas.clientWidth);
     const H = canvas.height = 110;
-    const GND  = H - 28;
+    const GND  = H - 40;
     const GRAV = 0.55;
 
     const dino = { x: 60, y: GND, w: 28, h: 34, vy: 0, onGround: true, frame: 0, ft: 0 };
@@ -953,8 +443,8 @@ function DinoMiniPreview({ dark }) {
     function autoJump() {
       // find nearest obstacle
       const ahead = obstacles.filter(o => o.x > dino.x).sort((a,b) => a.x - b.x)[0];
-      if (ahead && ahead.x - dino.x < 110 && dino.onGround) {
-        dino.vy = -12; dino.onGround = false;
+      if (ahead && ahead.x - dino.x < 66 && dino.onGround) {
+        dino.vy = -8; dino.onGround = false;
       }
     }
 
@@ -1000,9 +490,6 @@ function DinoMiniPreview({ dark }) {
       rafRef.current = requestAnimationFrame(loop);
       ctx.clearRect(0, 0, W, H);
 
-      // bg
-      ctx.fillStyle = dark ? "#121212" : "#f0f0f0";
-      ctx.fillRect(0, 0, W, H);
 
       // clouds
       clouds.forEach(cl => { cl.x -= speed * 0.25; if (cl.x + cl.w < 0) cl.x = W + 20; drawCloud(cl); });
@@ -1040,6 +527,8 @@ function DinoMiniPreview({ dark }) {
 }
 
 /* ─── DINO GAME MODAL ─── */
+const TOUCH = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+
 function DinoModal({ onClose, dark }) {
   const canvasRef = useRef(null);
   const stateRef  = useRef(null);
@@ -1048,6 +537,12 @@ function DinoModal({ onClose, dark }) {
   const wrapRef   = useRef(null);
   const [muted, setMuted] = useState(false);
   const mutedRef = useRef(false);
+
+  useEffect(() => {
+    const onEsc = e => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onEsc);
+    return () => window.removeEventListener("keydown", onEsc);
+  }, [onClose]);
 
   const toggleMute = () => {
     mutedRef.current = !mutedRef.current;
@@ -1063,10 +558,10 @@ function DinoModal({ onClose, dark }) {
 
     const canvas = canvasRef.current;
     const ctx    = canvas.getContext("2d");
-    const W = canvas.width  = 700;
+    const W = canvas.width  = Math.min(700, Math.max(320, Math.floor(innerWidth * 0.95) - 2));
     const H = canvas.height = 220;
 
-    const GND   = H - 40;
+    const GND   = H - 70;
     const GRAV  = 0.6;
     const JUMP  = -13;
     const SPD0  = 5;
@@ -1136,7 +631,7 @@ function DinoModal({ onClose, dark }) {
     const onKey = e => { if (["Space","ArrowUp"].includes(e.code)) { e.preventDefault(); jump(); } };
     const onTap = ()  => jump();
     window.addEventListener("keydown", onKey);
-    canvas.addEventListener("click", onTap);
+    canvas.addEventListener("pointerdown", onTap);
 
     function spawnObstacle() {
       const h   = 30 + Math.random() * 30;
@@ -1248,7 +743,7 @@ function DinoModal({ onClose, dark }) {
         ctx.fillStyle = dark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.5)";
         ctx.font = "bold 16px 'Fira Code',monospace";
         ctx.textAlign = "center";
-        ctx.fillText("Press SPACE or tap to start", W / 2, H / 2 - 10);
+        ctx.fillText(TOUCH ? "Tap to start" : "Press SPACE or tap to start", W / 2, H / 2 - 10);
         ctx.font = "12px 'Fira Code',monospace";
         ctx.fillText("Avoid the cacti!", W / 2, H / 2 + 14);
         ctx.textAlign = "left";
@@ -1368,7 +863,7 @@ function DinoModal({ onClose, dark }) {
         ctx.fillText("GAME OVER", W / 2, H / 2 - 10);
         ctx.font = "13px 'Fira Code',monospace";
         ctx.fillStyle = dark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.45)";
-        ctx.fillText("Press SPACE or tap to restart", W / 2, H / 2 + 16);
+        ctx.fillText(TOUCH ? "Tap to restart" : "Press SPACE or tap to restart", W / 2, H / 2 + 16);
         ctx.textAlign = "left";
       }
 
@@ -1379,20 +874,20 @@ function DinoModal({ onClose, dark }) {
     return () => {
       cancelAnimationFrame(rafRef.current);
       window.removeEventListener("keydown", onKey);
-      canvas.removeEventListener("click", onTap);
+      canvas.removeEventListener("pointerdown", onTap);
     };
   }, [dark]);
 
   return (
     <div
-      style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", animation: "fadeSlide 0.3s ease" }}
+      style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.88)", display: "flex", alignItems: "center", justifyContent: "center", animation: "fadeSlide 0.3s ease" }}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={wrapRef} style={{ background: dark ? "#121212" : "#f0f0f0", borderRadius: 20, overflow: "hidden", border: dark ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(0,0,0,0.1)", maxWidth: "95vw", animation: "fadeSlideUp 0.35s cubic-bezier(0.22,1,0.36,1)" }}>
         {/* Header */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 20px", borderBottom: dark ? "1px solid rgba(255,255,255,0.06)" : "1px solid rgba(0,0,0,0.06)" }}>
           <span style={{ fontFamily: "'Fira Code',monospace", fontSize: 13, color: dark ? "#f5f5f5" : "#121212", fontWeight: 600 }}>🦕 Dino Run</span>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={{ fontSize: 11, color: dark ? "#a6a6a6" : "#666", fontFamily: "'Fira Code',monospace" }}>SPACE / tap to jump</span>
+            <span style={{ fontSize: 11, color: dark ? "#a6a6a6" : "#666", fontFamily: "'Fira Code',monospace" }}>{TOUCH ? "Tap to jump" : "SPACE / tap to jump"}</span>
             {/* Mute toggle */}
             <button
               onClick={toggleMute}
@@ -1407,7 +902,7 @@ function DinoModal({ onClose, dark }) {
           </div>
         </div>
         {/* Canvas */}
-        <canvas ref={canvasRef} style={{ display: "block", maxWidth: "100%" }} />
+        <canvas ref={canvasRef} style={{ display: "block", maxWidth: "100%", touchAction: "manipulation" }} />
       </div>
     </div>
   );
@@ -1421,7 +916,7 @@ const FOOTER_QUOTES = [
   { line: "Let's work",            accent: "together." },
 ];
 
-function FooterQuote({ dark }) {
+function FooterQuote() {
   const [idx, setIdx]         = useState(0);
   const [visible, setVisible] = useState(true);
 
@@ -1435,24 +930,9 @@ function FooterQuote({ dark }) {
 
   const q = FOOTER_QUOTES[idx];
   return (
-    <div style={{
-      marginTop: 36,
-      padding: "28px 24px",
-      background: dark ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.02)",
-      border: dark ? "1px solid rgba(255,255,255,0.06)" : "1px solid rgba(0,0,0,0.06)",
-      borderRadius: 16,
-      opacity: visible ? 1 : 0,
-      transform: visible ? "none" : "translateY(6px)",
-      transition: "opacity 0.4s ease, transform 0.4s ease",
-    }}>
-      <div style={{ fontFamily: "'Fira Code',monospace", fontSize: "clamp(18px,2.2vw,26px)", fontWeight: 700, lineHeight: 1.25, color: "var(--white)" }}>
-        {q.line}{" "}
-        <span style={{ color: "var(--mid)", fontWeight: 300 }}>{q.accent}</span>
-      </div>
-      <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#22c55e", display: "inline-block", animation: "pulse 2s infinite" }} />
-        <span style={{ fontSize: 12, color: "var(--mid)", fontFamily: "'Open Sans',sans-serif" }}>Open to opportunities — Chennai, India</span>
-      </div>
+    <div className="foot-quote">
+      <p><span className={`quote${visible ? "" : " out"}`}>{q.line} <em>{q.accent}</em></span></p>
+      <span className="foot-open"><i className="live" />Open to opportunities, Chennai, India</span>
     </div>
   );
 }
@@ -1462,12 +942,12 @@ function FloatInput({ name, placeholder, value, onChange, type = "text", dark, e
   const [focused, setFocused] = useState(false);
   const filled = value.length > 0;
   const active = focused || filled;
-  const bg = dark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.03)";
+  const bg = "var(--field)";
   const borderC = error
     ? "#e06c75"
     : focused
     ? dark ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.3)"
-    : dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.1)";
+    : "transparent";
   return (
     <div style={{ position: "relative", width: "100%" }}>
       <label style={{ position: "absolute", left: 14, top: active ? 6 : "50%", transform: active ? "none" : "translateY(-50%)", fontSize: active ? 10 : 13, color: error ? "#e06c75" : focused ? (dark ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.5)") : "var(--mid)", transition: "all 0.2s cubic-bezier(0.22,1,0.36,1)", pointerEvents: "none", fontFamily: "'Open Sans',sans-serif", zIndex: 1 }}>
@@ -1485,12 +965,12 @@ function FloatTextarea({ name, placeholder, value, onChange, dark, error }) {
   const [focused, setFocused] = useState(false);
   const filled = value.length > 0;
   const active = focused || filled;
-  const bg = dark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.03)";
+  const bg = "var(--field)";
   const borderC = error
     ? "#e06c75"
     : focused
     ? dark ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.3)"
-    : dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.1)";
+    : "transparent";
   return (
     <div style={{ position: "relative", width: "100%" }}>
       <label style={{ position: "absolute", left: 14, top: active ? 8 : 14, fontSize: active ? 10 : 13, color: error ? "#e06c75" : focused ? (dark ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.5)") : "var(--mid)", transition: "all 0.2s cubic-bezier(0.22,1,0.36,1)", pointerEvents: "none", fontFamily: "'Open Sans',sans-serif", zIndex: 1 }}>
@@ -1555,6 +1035,12 @@ function ContactForm({ dark }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div className="topics" role="group" aria-label="What is it about?">
+        <span>Available for</span>
+        {["Freelance Projects", "Consulting", "Full-time Roles", "Remote Work"].map(t => (
+          <button key={t} type="button" className={form.subject === t ? "on" : ""} aria-pressed={form.subject === t} onClick={() => { setForm(f => ({ ...f, subject: t })); setErrors(er => ({ ...er, subject: false })); }}>{t}</button>
+        ))}
+      </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }} className="contact-form-grid">
         <FloatInput dark={dark} name="name"    placeholder="Your name"      value={form.name}    onChange={handleChange} onBlur={handleBlur} error={errors.name} />
         <FloatInput dark={dark} name="email"   placeholder="your@email.com" value={form.email}   onChange={handleChange} onBlur={handleBlur} error={errors.email} type="email" />
@@ -1578,26 +1064,9 @@ function ContactForm({ dark }) {
 
 
 /* ─── HERO COLOR PAIRS ─── */
-const HERO_COLOR_PAIRS_DARK = [
-  ["#ffffff", "#a78bfa"],
-  ["#f472b6", "#ffffff"],
-  ["#38bdf8", "#fb923c"],
-  ["#4ade80", "#ffffff"],
-  ["#ffffff", "#f472b6"],
-  ["#fb923c", "#38bdf8"],
-  ["#a78bfa", "#4ade80"],
-  ["#ffffff", "#facc15"],
-];
-const HERO_COLOR_PAIRS_LIGHT = [
-  ["#121212", "#7c3aed"],
-  ["#db2777", "#121212"],
-  ["#0284c7", "#ea580c"],
-  ["#16a34a", "#121212"],
-  ["#121212", "#db2777"],
-  ["#ea580c", "#0284c7"],
-  ["#7c3aed", "#16a34a"],
-  ["#121212", "#ca8a04"],
-];
+const heroPairs = (ink, [a, b, c, d, e]) => [[ink, a], [b, ink], [c, d], [a, ink], [ink, b], [d, c], [e, a], [ink, d]];
+const HERO_COLOR_PAIRS_DARK = heroPairs("#ffffff", BRIGHT);
+const HERO_COLOR_PAIRS_LIGHT = heroPairs("#121212", DEEP);
 
 const GLITCH_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%&";
 
@@ -1673,7 +1142,7 @@ function HeroTitle({ dark, roleIdx, roleVisible }) {
 
   const baseStyle = {
     fontFamily: "'Fira Code',monospace",
-    fontSize: "clamp(52px,8vw,96px)",
+    fontSize: "clamp(52px, min(8vw, 12svh), 96px)",
     fontWeight: 700,
     lineHeight: 1,
     letterSpacing: "-0.02em",
@@ -1686,7 +1155,7 @@ function HeroTitle({ dark, roleIdx, roleVisible }) {
           {glitchWord1}
         </div>
       </div>
-      <div className="hero-title-size" style={{ ...baseStyle, color: color2, textAlign: "right", opacity: (roleVisible && w2vis) ? 1 : 0, transform: (roleVisible && w2vis) ? "none" : "translateY(10px)", transition: "opacity 0.38s cubic-bezier(0.22,1,0.36,1), transform 0.38s cubic-bezier(0.22,1,0.36,1), color 0.55s cubic-bezier(0.22,1,0.36,1)", willChange: "color, opacity, transform", animation: "fadeSlideUp 0.7s cubic-bezier(0.22,1,0.36,1) 0.3s both" }}>
+      <div className="hero-title-size hero-word2" style={{ ...baseStyle, color: color2, textAlign: "right", opacity: (roleVisible && w2vis) ? 1 : 0, transform: (roleVisible && w2vis) ? "none" : "translateY(10px)", transition: "opacity 0.38s cubic-bezier(0.22,1,0.36,1), transform 0.38s cubic-bezier(0.22,1,0.36,1), color 0.55s cubic-bezier(0.22,1,0.36,1)", willChange: "color, opacity, transform", animation: "fadeSlideUp 0.7s cubic-bezier(0.22,1,0.36,1) 0.3s both" }}>
         {glitchWord2}
       </div>
     </>
@@ -1788,49 +1257,6 @@ function useRipple() {
 }
 
 /* ─── 3D TILT CARD ─── */
-function TiltCard({ children, style = {}, dark }) {
-  const ref = useRef(null);
-  const raf = useRef(null);
-  const cur = useRef({ rx:0, ry:0, gx:50, gy:50 });
-  const tgt = useRef({ rx:0, ry:0, gx:50, gy:50 });
-
-  const onMove = e => {
-    const rect = ref.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width;
-    const y = (e.clientY - rect.top)  / rect.height;
-    tgt.current = { rx: (y - 0.5) * -14, ry: (x - 0.5) * 14, gx: x * 100, gy: y * 100 };
-  };
-  const onLeave = () => { tgt.current = { rx:0, ry:0, gx:50, gy:50 }; };
-
-  useEffect(() => {
-    let running = true;
-    function tick() {
-      if (!running) return;
-      raf.current = requestAnimationFrame(tick);
-      const c = cur.current, t = tgt.current;
-      c.rx += (t.rx - c.rx) * 0.1;
-      c.ry += (t.ry - c.ry) * 0.1;
-      c.gx += (t.gx - c.gx) * 0.1;
-      c.gy += (t.gy - c.gy) * 0.1;
-      if (!ref.current) return;
-      ref.current.style.transform = `perspective(800px) rotateX(${c.rx}deg) rotateY(${c.ry}deg)`;
-      const shine = ref.current.querySelector(".tilt-shine");
-      if (shine) shine.style.background = `radial-gradient(circle at ${c.gx}% ${c.gy}%, rgba(255,255,255,${dark ? 0.07 : 0.12}) 0%, transparent 65%)`;
-    }
-    tick();
-    return () => { running = false; cancelAnimationFrame(raf.current); };
-  }, [dark]);
-
-  return (
-    <div ref={ref}
-      style={{ ...style, position:"relative", transformStyle:"preserve-3d", transition:"box-shadow 0.3s", willChange:"transform" }}
-      onMouseMove={onMove}
-      onMouseLeave={onLeave}>
-      <div className="tilt-shine" style={{ position:"absolute", inset:0, borderRadius:"inherit", pointerEvents:"none", zIndex:2, transition:"background 0.05s" }} />
-      {children}
-    </div>
-  );
-}
 
 /* ─── MAGNETIC BUTTON ─── */
 function Magnetic({ children, strength = 0.35 }) {
@@ -1864,7 +1290,7 @@ const ASCII_BANNER = [
   " ██║  ██║██║  ██║╚██████╔╝██║  ██║╚██████╔╝███████╗",
   " ╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚═╝  ╚═╝╚═════╝ ╚══════╝",
   "",
-  " Full-Stack Dev · UI/UX · Chennai",
+  " Integration Engineer · Chennai",
 ];
 
 function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
@@ -2092,10 +1518,10 @@ function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
         { type:"sys", text:"  raghul@portfolio" },
         { type:"out", text:"  ─────────────────────────────────────" },
         { type:"out", text:"  Name    : Raghul Prasanth S P" },
-        { type:"out", text:"  Role    : Full-Stack Developer & UI/UX Designer" },
+        { type:"out", text:"  Role    : Integration Engineer & Full-Stack Developer" },
         { type:"out", text:"  Based   : Chennai, India" },
         { type:"out", text:"  Stack   : Golang · React · Node.js · PostgreSQL" },
-        { type:"out", text:"  Current : Associate Consultant @ Oracle OFSS" },
+        { type:"out", text:"  Current : Integration Engineer @ Complyance" },
         { type:"out", text:"  Loves   : Clean code, great UX, late nights ☕" },
         { type:"out", text:"  ─────────────────────────────────────" },
       ], 30);
@@ -2116,21 +1542,14 @@ function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
 
     if (lower === "skills") {
       typeLines([
-        { type:"sys", text:"  Tech Proficiency:" },
-        { type:"out", text:"  Python  ████████░░  4/5" },
-        { type:"out", text:"  Golang        ████████░░  4/5" },
-        { type:"out", text:"  React / Next  ██████████  5/5" },
-        { type:"out", text:"  TypeScript    ████████░░  4/5" },
-        { type:"out", text:"  PostgreSQL    ████████░░  4/5" },
-        { type:"out", text:"  Docker        ██████░░░░  3/5" },
-        { type:"out", text:"  Figma         ████████░░  4/5" },
-        { type:"out", text:"  UI/UX Design  ████████░░  4/5" },
+        { type:"sys", text:"  Core stack:" },
+        ...STACK.map(s => ({ type:"out", text:`  ${s.title.padEnd(12)}${s.items.join(", ")}` })),
       ], 28);
       return;
     }
 
     if (lower === "resume" || lower === "open resume") {
-      window.open("https://drive.google.com/file/d/119aWs2pg2xOLRaC2MV-uAVG8rILT1D4a/view?usp=drive_link", "_blank");
+      window.open(RESUME_LINK, "_blank");
       addImmediate([{ type:"ok", text:"  ✓ Opened resume in new tab." }]);
       setTimeout(onClose, 900);
       return;
@@ -2142,7 +1561,7 @@ function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
         github:    "https://github.com/Raghul-18",
         linkedin:  "https://www.linkedin.com/in/raghul-prasanth/",
         instagram: "https://www.instagram.com/rag.hul._/",
-        resume:    "https://drive.google.com/file/d/119aWs2pg2xOLRaC2MV-uAVG8rILT1D4a/view?usp=drive_link",
+        resume:    RESUME_LINK,
       };
       if (links[target]) {
         window.open(links[target], "_blank");
@@ -2231,7 +1650,7 @@ function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
   };
 
   const lineColor = (type) => {
-    if (type === "in")   return "#a78bfa";
+    if (type === "in")   return BRIGHT[0];
     if (type === "sys")  return "#fbbf24";
     if (type === "ok")   return "#34d399";
     if (type === "err")  return "#f87171";
@@ -2241,7 +1660,7 @@ function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
   };
 
   return (
-    <div style={{ position:"fixed", inset:0, zIndex:9990, background:"rgba(0,0,0,0.75)", backdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center" }}
+    <div className="term" style={{ position:"fixed", inset:0, zIndex:9990, background:"rgba(0,0,0,0.88)", display:"flex", alignItems:"center", justifyContent:"center" }}
       onClick={e => e.target === e.currentTarget && onClose()}>
       <div style={{ width:"min(700px,98vw)", background:"#0a0a0a", borderRadius:16, border:"1px solid rgba(255,255,255,0.1)", overflow:"hidden", boxShadow:"0 40px 100px rgba(0,0,0,0.8)", display:"flex", flexDirection:"column", maxHeight:"92vh" }}>
 
@@ -2257,6 +1676,7 @@ function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
           <span style={{ marginLeft:"auto", fontSize:11, color:"#374151", fontFamily:"'Fira Code',monospace" }}>
             {hackMode ? "● HACKING" : "● zsh"}
           </span>
+          <button className="term-close" onClick={onClose} aria-label="Close the terminal">✕</button>
         </div>
 
         {/* ── output ── */}
@@ -2266,14 +1686,14 @@ function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
           ))}
           {/* blinking cursor line */}
           <div style={{ display:"flex", alignItems:"center", height:20 }}>
-            <span style={{ display:"inline-block", width:8, height:15, background:"#a78bfa", opacity:1, animation:"pulse 1.1s step-end infinite", borderRadius:1 }} />
+            <span style={{ display:"inline-block", width:8, height:15, background:BRIGHT[0], opacity:1, animation:"pulse 1.1s step-end infinite", borderRadius:1 }} />
           </div>
           <div ref={endRef} />
         </div>
 
         {/* ── input ── */}
         <div style={{ display:"flex", alignItems:"center", gap:10, padding:"12px 20px", borderTop:"1px solid rgba(255,255,255,0.07)", background: contactMode ? "rgba(52,211,153,0.04)" : "rgba(167,139,250,0.03)", flexShrink:0, transition:"background 0.3s" }}>
-          <span style={{ color: contactMode ? "#34d399" : "#a78bfa", fontFamily:"'Fira Code',monospace", fontSize:13, flexShrink:0 }}>
+          <span style={{ color: contactMode ? "#34d399" : BRIGHT[0], fontFamily:"'Fira Code',monospace", fontSize:13, flexShrink:0 }}>
             {contactMode ? `[${contactMode}] ›` : "~ %"}
           </span>
           <input
@@ -2282,8 +1702,8 @@ function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
             onChange={e => { setInput(e.target.value); setTabMatches([]); }}
             onKeyDown={onKey}
             disabled={sending || hackMode}
-            style={{ flex:1, background:"transparent", border:"none", outline:"none", color:"#f1f5f9", fontFamily:"'Fira Code',monospace", fontSize:13, caretColor: contactMode ? "#34d399" : "#a78bfa", opacity: (sending || hackMode) ? 0.4 : 1 }}
-            placeholder={contactMode ? `enter your ${contactMode}…` : "type a command… (Tab to complete)"}
+            style={{ flex:1, background:"transparent", border:"none", outline:"none", color:"#f1f5f9", fontFamily:"'Fira Code',monospace", fontSize:13, caretColor: contactMode ? "#34d399" : BRIGHT[0], opacity: (sending || hackMode) ? 0.4 : 1 }}
+            placeholder={contactMode ? `enter your ${contactMode}…` : (TOUCH ? "type a command…" : "type a command… (Tab to complete)")}
             autoComplete="off" spellCheck="false"
           />
         </div>
@@ -2291,7 +1711,7 @@ function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
         {/* ── tab completions ── */}
         {tabMatches.length > 1 && (
           <div style={{ padding:"6px 20px 10px", fontFamily:"'Fira Code',monospace", fontSize:12, color:"#6b7280", borderTop:"1px solid rgba(255,255,255,0.04)", display:"flex", gap:16, flexWrap:"wrap" }}>
-            {tabMatches.map(m => <span key={m} style={{ color:"#a78bfa" }}>{m}</span>)}
+            {tabMatches.map(m => <span key={m} style={{ color:BRIGHT[0] }}>{m}</span>)}
           </div>
         )}
       </div>
@@ -2323,10 +1743,11 @@ function CountUp({ target, suffix = "", duration = 1800 }) {
 }
 
 /* ─── TIMEZONE WIDGET ─── */
-function TimezoneWidget({ dark }) {
+function TimezoneWidget() {
   const [localTime,   setLocalTime]   = useState("");
   const [istTime,     setIstTime]     = useState("");
   const [isWorkHours, setIsWorkHours] = useState(false);
+  const [dayPos,      setDayPos]      = useState(0);
   const [tzLabel,     setTzLabel]     = useState("");
 
   useEffect(() => {
@@ -2348,6 +1769,7 @@ function TimezoneWidget({ dark }) {
       const istHourStr = now.toLocaleString("en-IN", { timeZone:"Asia/Kolkata", hour:"numeric", hour12:false });
       const istH = parseInt(istHourStr);
       setIsWorkHours(istH >= 9 && istH < 22);
+      setDayPos((((now.getTime() / 60000 + 330) % 1440) / 1440) * 100);
 
       // Show IST time too
       const ist = now.toLocaleTimeString("en-IN", { timeZone:"Asia/Kolkata", hour:"2-digit", minute:"2-digit", hour12:true });
@@ -2359,15 +1781,19 @@ function TimezoneWidget({ dark }) {
   }, []);
 
   return (
-    <div style={{ display:"flex", alignItems:"center", gap:12, padding:"12px 16px", background: dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.03)", border: dark?"1px solid rgba(255,255,255,0.06)":"1px solid rgba(0,0,0,0.06)", borderRadius:12 }}>
+    <div style={{ display:"flex", alignItems:"center", flexWrap:"wrap", gap:12 }}>
       <span style={{ width:8, height:8, borderRadius:"50%", background: isWorkHours ? "#22c55e" : "#f59e0b", flexShrink:0, animation:"pulse 2s infinite" }} />
-      <div style={{ display:"flex", flexDirection:"column", gap:2 }}>
+      <div style={{ display:"flex", flexDirection:"column", gap:2, flex:1, minWidth:0 }}>
         <span style={{ fontSize:12, color:"var(--white)", fontFamily:"'Fira Code',monospace" }}>
           {isWorkHours ? "Available now" : "Outside work hours"} · Chennai, IN
         </span>
         <span style={{ fontSize:11, color:"var(--mid)", fontFamily:"'Fira Code',monospace" }}>
           Your time: {localTime}{tzLabel ? ` (${tzLabel})` : ""} · IST: {istTime} · Usually responds within 24hrs
         </span>
+      </div>
+      <div className="day" aria-hidden="true">
+        <div className="day-bar"><i style={{ left: `${dayPos}%` }} /></div>
+        <div className="day-hours"><span>9am</span><span>10pm</span></div>
       </div>
     </div>
   );
@@ -2430,44 +1856,53 @@ export default function Portfolio() {
   const [dark, setDark]               = useState(() => typeof window !== "undefined" ? window.matchMedia("(prefers-color-scheme: dark)").matches : true);
   const [menuOpen, setMenuOpen]       = useState(false);
   const [activeSection, setActiveSection] = useState("hero");
-  const [expandedWork, setExpandedWork]   = useState(null);
+  /* Opening animation: play, then reveal the page, then done */
+  const [intro, setIntro] = useState(() => (matchMedia("(prefers-reduced-motion: reduce)").matches || scrollY > 100 || location.hash ? "off" : "play"));
+  const [role, setRole] = useState(WORK[0].id);
   const [articlePage, setArticlePage]     = useState(0);
   const [heroSlide, setHeroSlide]         = useState(0);
   const [roleIdx, setRoleIdx]         = useState(0);
   const [roleVisible, setRoleVisible] = useState(true);
-  const [showScrollTop, setShowScrollTop] = useState(false);
   const [dinoOpen, setDinoOpen]           = useState(false);
   const [terminalOpen, setTerminalOpen]   = useState(false);
   const [scrollPct, setScrollPct]         = useState(0);
   const [mousePos, setMousePos]           = useState({ x: 0, y: 0 });
-  const [activeTag, setActiveTag]         = useState(null);
+  const [activeTag, setActiveTagState]    = useState(null);
+  const setActiveTag = t => {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.startViewTransition || calm) setActiveTagState(t);
+    else document.startViewTransition(() => flushSync(() => setActiveTagState(t)));
+  };
+  const phone = useMedia("(max-width: 900px)");
+  const [stackRef, card, goCard] = useSwipe(activeTag);
   const heroRef = useRef(null);
 
   const theme = dark
     ? { "--black":"#121212","--dark":"#3D3D3D","--mid":"#A6A6A6","--light":"#F5F5F5","--white":"#ffffff","--bg":"#121212","--text":"#F5F5F5" }
     : { "--black":"#f5f5f5","--dark":"#d0d0d0","--mid":"#666","--light":"#1a1a1a","--white":"#121212","--bg":"#f0f0f0","--text":"#121212" };
 
-  /* Role glitch cycle */
+  /* Role glitch cycle: the current job stays up longest */
   useEffect(() => {
-    const t = setInterval(() => {
+    let swap = 0;
+    const t = setTimeout(() => {
       setRoleVisible(false);
-      setTimeout(() => { setRoleIdx(i => (i + 1) % ROLES.length); setRoleVisible(true); }, 80);
-    }, 3200);
-    return () => clearInterval(t);
-  }, []);
+      swap = setTimeout(() => { setRoleIdx((roleIdx + 1) % ROLES.length); setRoleVisible(true); }, 80);
+    }, roleIdx === 0 ? 9000 : 3200);
+    return () => { clearTimeout(t); clearTimeout(swap); };
+  }, [roleIdx]);
 
   /* Scroll: active nav + scroll-to-top visibility */
   useEffect(() => {
     const handler = () => {
-      const ids = ["hero","about","work","projects","articles","contact"];
+      const ids = ["hero","about","work","projects","contact"];
       let cur = "hero";
       ids.forEach(id => { const el = document.getElementById(id); if (el && window.scrollY >= el.offsetTop - 120) cur = id; });
       setActiveSection(cur);
-      setShowScrollTop(window.scrollY > 400);
     };
     window.addEventListener("scroll", handler, { passive: true });
     return () => window.removeEventListener("scroll", handler);
   }, []);
+
 
   /* Terminal shortcut: press "/" */
   useEffect(() => {
@@ -2481,6 +1916,25 @@ export default function Portfolio() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  /* Project cards settle back as the next one slides over them */
+  useEffect(() => {
+    let raf = 0;
+    const settle = () => {
+      raf = 0;
+      const slots = [...document.querySelectorAll(".project-slot")];
+      slots.forEach((el, i) => {
+        const b = el.getBoundingClientRect(), next = slots[i + 1]?.getBoundingClientRect();
+        const cover = next ? Math.max(0, Math.min(1, (b.bottom - next.top) / b.height)) : 0;
+        el.style.setProperty("--cover", cover.toFixed(3));
+      });
+    };
+    const h = () => { if (!raf) raf = requestAnimationFrame(settle); };
+    settle();
+    window.addEventListener("scroll", h, { passive: true });
+    window.addEventListener("resize", h);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("scroll", h); window.removeEventListener("resize", h); };
+  }, [activeTag]);
 
   /* Mouse tracking for spotlight */
   useEffect(() => {
@@ -2500,16 +1954,15 @@ export default function Portfolio() {
   const scrollTo = id => { document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); setMenuOpen(false); };
   const navLinks = [
     { label: "About",    id: "about" },
+    { label: "Experience", id: "work" },
     { label: "Projects", id: "projects" },
-    { label: "Articles", id: "articles" },
-    { label: "Contacts", id: "contact" },
+    { label: "Contact",  id: "contact" },
   ];
   const articles = ARTICLES_PAGES[articlePage];
-  const dotColor = dark ? "#ffffff" : "#121212";
   const divider  = dark ? "1px solid rgba(255,255,255,0.06)" : "1px solid rgba(0,0,0,0.06)";
 
   return (
-    <div style={{ ...theme, background: "var(--bg)", color: "var(--text)", fontFamily: "'Open Sans',sans-serif", fontSize: 14, lineHeight: 1.6, overflowX: "hidden", minHeight: "100vh" }}>
+    <div style={{ ...theme, "--main": tones(dark)[0], "--lead": BRIGHT[0], background: "var(--bg)", color: "var(--text)", fontFamily: "'Open Sans',sans-serif", fontSize: 14, lineHeight: 1.6, overflowX: "clip", minHeight: "100vh" }}>
       <ReadingProgress dark={dark} />
       {/* Spotlight overlay */}
       <div style={{ position:"fixed", inset:0, pointerEvents:"none", zIndex:1, background:`radial-gradient(circle 380px at ${mousePos.x}px ${mousePos.y}px, transparent 0%, ${dark ? "rgba(0,0,0,0.18)" : "rgba(0,0,0,0.06)"} 100%)` }} />
@@ -2540,6 +1993,8 @@ export default function Portfolio() {
           .nav-links-desktop{display:none!important}
           .hamburger-btn{display:flex!important}
           .hero-pad,.about-pad,.work-pad,.projects-pad,.articles-pad,.footer-pad{padding-left:20px!important;padding-right:20px!important}
+          .about-pad,.work-pad,.projects-pad,.footer-pad{padding-top:64px!important}
+          .about-pad,.work-pad,.projects-pad{padding-bottom:64px!important}
           .about-grid{grid-template-columns:1fr!important}
           .project-item-grid{grid-template-columns:1fr!important;direction:ltr!important}
           .art-cards-grid{grid-template-columns:1fr!important}
@@ -2550,19 +2005,20 @@ export default function Portfolio() {
           .work-heading{font-size:clamp(36px,10vw,80px)!important}
           .contact-form-grid{grid-template-columns:1fr!important}
           .skills-grid-resp{grid-template-columns:1fr!important}
-          .about-stack-grid{grid-template-columns:1fr!important}
-          .about-prof-grid{grid-template-columns:1fr 1fr!important}
+          .about-prof-grid{grid-template-columns:1fr!important}
           .work-row-grid{grid-template-columns:80px 1fr auto!important}
           .work-expanded-pad{padding-left:80px!important}
           .terminal-ban{font-size:7px!important;letter-spacing:-0.5px!important}
         }
       `}</style>
 
+      {(intro === "play" || intro === "reveal") && <Intro dark={dark} onReveal={() => setIntro("reveal")} onDone={() => setIntro("done")} />}
+
       {/* ── NAV ── */}
-      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "20px 48px", background: dark ? "rgba(18,18,18,0.9)" : "rgba(240,240,240,0.9)", backdropFilter: "blur(12px)", borderBottom: divider }}>
+      <nav className="site-nav" style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "9px var(--gutter)", background: "var(--bg)", borderBottom: divider }}>
         <div style={{ fontFamily: "'Fira Code',monospace", fontWeight: 600, fontSize: 15, color: "var(--white)", lineHeight: 1.3 }}>
           Raghul Prasanth S P
-          <span style={{ display: "block", fontWeight: 300, color: "var(--mid)", fontSize: 11 }}>Full-Stack Developer · UI/UX Designer</span>
+          <span style={{ display: "block", fontWeight: 300, color: "var(--mid)", fontSize: 11 }}>Integration Engineer · Full-Stack Developer</span>
         </div>
         <ul className="nav-links-desktop" style={{ display: "flex", gap: 36, listStyle: "none" }}>
           {navLinks.map(l => (
@@ -2573,7 +2029,7 @@ export default function Portfolio() {
           ))}
         </ul>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <a href={RESUME_LINK} target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", gap: 6, background: "transparent", border: dark ? "1px solid rgba(255,255,255,0.15)" : "1px solid rgba(0,0,0,0.15)", borderRadius: 50, padding: "7px 14px", fontSize: 12, color: "var(--mid)", textDecoration: "none", transition: "all 0.2s" }}
+          <a className="nav-resume" href={RESUME_LINK} target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", gap: 6, background: "transparent", border: dark ? "1px solid rgba(255,255,255,0.15)" : "1px solid rgba(0,0,0,0.15)", borderRadius: 50, padding: "7px 14px", fontSize: 12, color: "var(--mid)", textDecoration: "none", transition: "all 0.2s" }}
             onMouseEnter={e => { e.currentTarget.style.color = "var(--white)"; e.currentTarget.style.borderColor = dark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.35)"; }}
             onMouseLeave={e => { e.currentTarget.style.color = "var(--mid)"; e.currentTarget.style.borderColor = dark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)"; }}>
             <DownloadIcon /> Resume
@@ -2581,7 +2037,7 @@ export default function Portfolio() {
           <button onClick={() => setDark(d => !d)} style={{ background: "transparent", border: dark ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(0,0,0,0.12)", borderRadius: "50%", width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--mid)", cursor: "pointer" }}>
             {dark ? <SunIcon /> : <MoonIcon />}
           </button>
-          <button onClick={() => setMenuOpen(o => !o)} className="hamburger-btn" style={{ display: "none", background: "none", border: "none", cursor: "pointer", color: "var(--white)", padding: 4 }}>
+          <button onClick={() => setMenuOpen(o => !o)} className="hamburger-btn" aria-label={menuOpen ? "Close the menu" : "Open the menu"} aria-expanded={menuOpen} style={{ display: "none", background: "none", border: "none", cursor: "pointer", color: "var(--white)", padding: 4 }}>
             {menuOpen ? <CloseIcon /> : <MenuIcon />}
           </button>
         </div>
@@ -2589,66 +2045,58 @@ export default function Portfolio() {
 
       {/* Mobile menu */}
       {menuOpen && (
-        <div style={{ position: "fixed", top: 72, left: 0, right: 0, zIndex: 99, background: dark ? "rgba(18,18,18,0.97)" : "rgba(240,240,240,0.97)", backdropFilter: "blur(12px)", borderBottom: divider, padding: "20px", display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ position: "fixed", top: 64, left: 0, right: 0, zIndex: 99, background: "var(--bg)", borderBottom: divider, padding: "20px", display: "flex", flexDirection: "column", gap: 16 }}>
           {navLinks.map(l => <button key={l.id} onClick={() => scrollTo(l.id)} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 15, color: "var(--white)", fontFamily: "'Open Sans',sans-serif", textAlign: "left", padding: "6px 0" }}>{l.label}</button>)}
           <a href={RESUME_LINK} target="_blank" rel="noreferrer" style={{ fontSize: 14, color: "var(--mid)", textDecoration: "none", padding: "6px 0", display: "flex", alignItems: "center", gap: 6 }}><DownloadIcon /> Download Resume</a>
         </div>
       )}
 
       {/* ── HERO ── */}
-      <section id="hero" ref={heroRef} style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: "120px 48px 60px", position: "relative", overflow: "hidden" }} className="hero-pad">
+      <section id="hero" ref={heroRef} style={{ position: "relative", overflow: "clip" }} className={`hero hero-pad${intro === "play" ? " waiting" : ""}${intro === "off" ? "" : " after-intro"}`}>
         <GradientMesh dark={dark} />
-        <div style={{ position:"absolute", top: 80 + mousePos.y * 0.018, right: -80 - mousePos.x * 0.008, width:420, height:420, border: dark?"1px solid rgba(255,255,255,0.05)":"1px solid rgba(0,0,0,0.05)", borderRadius:"50%", pointerEvents:"none", animation:"floatA 9s ease-in-out infinite", transition:"top 0.6s cubic-bezier(0.22,1,0.36,1), right 0.6s cubic-bezier(0.22,1,0.36,1)", zIndex:1 }} />
-        <div style={{ position:"absolute", top: 220 + mousePos.y * 0.028, right: 80 - mousePos.x * 0.014, width:180, height:180, border: dark?"1px solid rgba(255,255,255,0.03)":"1px solid rgba(0,0,0,0.03)", borderRadius:"50%", pointerEvents:"none", animation:"floatB 7s ease-in-out infinite", transition:"top 0.5s cubic-bezier(0.22,1,0.36,1), right 0.5s cubic-bezier(0.22,1,0.36,1)", zIndex:1 }} />
-        <div style={{ position:"absolute", top: 300 + mousePos.y * 0.038, right: -20 - mousePos.x * 0.02, width:80, height:80, border: dark?"1px solid rgba(255,255,255,0.04)":"1px solid rgba(0,0,0,0.04)", borderRadius:"50%", pointerEvents:"none", animation:"floatA 11s ease-in-out infinite 2s", transition:"top 0.4s cubic-bezier(0.22,1,0.36,1), right 0.4s cubic-bezier(0.22,1,0.36,1)", zIndex:1 }} />
         <div style={{ fontFamily: "'Fira Code',monospace", fontSize: 12, color: "var(--mid)", marginBottom: 8, letterSpacing: "0.05em", opacity: 0, animation: "fadeSlideUp 0.6s cubic-bezier(0.22,1,0.36,1) 0.1s forwards", zIndex:2, position:"relative" }}>... /Main ...</div>
-        <div onClick={() => setTerminalOpen(true)} style={{ position:"absolute", top:130, right:48, zIndex:2, display:"flex", alignItems:"center", gap:6, opacity:0, animation:"fadeSlideUp 0.5s cubic-bezier(0.22,1,0.36,1) 1.2s forwards", cursor:"pointer" }} title="Open terminal">
-          <kbd style={{ fontFamily:"'Fira Code',monospace", fontSize:11, color:"var(--mid)", background: dark?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.06)", border: dark?"1px solid rgba(255,255,255,0.12)":"1px solid rgba(0,0,0,0.12)", borderRadius:5, padding:"2px 7px", transition:"all 0.2s" }}>/</kbd>
-          <span style={{ fontSize:11, color:"var(--mid)", fontFamily:"'Open Sans',sans-serif" }}>terminal</span>
-        </div>
-
+        <div className="hero-grid">
         <HeroTitle dark={dark} roleIdx={roleIdx} roleVisible={roleVisible} />
+        <div className="hero-left">
 
         {/* Projects button — fixed position below title, never shifts */}
-        <div style={{ opacity: 0, animation: "fadeSlideUp 0.7s cubic-bezier(0.22,1,0.36,1) 0.4s forwards", marginTop: 20 }}>
+        <div style={{ opacity: 0, animation: "fadeSlideUp 0.7s cubic-bezier(0.22,1,0.36,1) 0.4s forwards" }}>
           <button
             onClick={() => document.getElementById("projects")?.scrollIntoView({ behavior: "smooth" })}
             style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "var(--white)", color: "var(--bg)", border: "none", borderRadius: 50, padding: "12px 24px", fontFamily: "'Open Sans',sans-serif", fontSize: 14, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", transition: "transform 0.2s, box-shadow 0.2s", backgroundImage: "linear-gradient(120deg, transparent 0%, transparent 40%, rgba(255,255,255,0.18) 50%, transparent 60%, transparent 100%)", backgroundSize: "200% auto", animation: "shimmer 3s linear infinite" }}
             onMouseEnter={e => { e.currentTarget.style.transform = "scale(1.05)"; e.currentTarget.style.boxShadow = "0 8px 24px rgba(0,0,0,0.2)"; }}
             onMouseLeave={e => { e.currentTarget.style.transform = "scale(1)"; e.currentTarget.style.boxShadow = "none"; }}>
-            Projects <span style={{ width: 28, height: 28, background: "var(--bg)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>→</span>
+            Projects <span style={{ width: 28, height: 28, background: "var(--bg)", color: "var(--white)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>→</span>
           </button>
         </div>
 
-        <p style={{ marginTop: 20, maxWidth: 340, fontSize: 13, color: "var(--mid)", lineHeight: 1.8, opacity: 0, animation: "fadeSlideUp 0.6s cubic-bezier(0.22,1,0.36,1) 0.45s forwards" }}>
+        <p style={{ fontSize: 13, color: "var(--mid)", lineHeight: 1.8, opacity: 0, animation: "fadeSlideUp 0.6s cubic-bezier(0.22,1,0.36,1) 0.45s forwards" }}>
           I write{" "}
           <em style={{ fontStyle: "italic", color: "var(--light)" }}>code that lasts</em>{" "}
           and build{" "}
           <em style={{ fontStyle: "italic", color: "var(--light)" }}>interfaces people remember</em>.{" "}
-          Good code shouldn't sacrifice great design.<br></br>I craft full-stack products as{" "}
+          Good code shouldn't sacrifice great design. I craft full-stack products as{" "}
           <em style={{ fontStyle: "italic", color: "var(--light)" }}>thoughtful under the hood</em>{" "}
           as they are on the surface.
         </p>
 
-        <div style={{ display: "flex", gap: 10, marginTop: 36, flexWrap: "wrap", opacity: 0, animation: "fadeSlideUp 0.6s cubic-bezier(0.22,1,0.36,1) 0.55s forwards" }}>
+        <div className="hero-social" style={{ display: "flex", gap: 10, flexWrap: "wrap", opacity: 0, animation: "fadeSlideUp 0.6s cubic-bezier(0.22,1,0.36,1) 0.55s forwards" }}>
           {[
             { icon: <GithubIcon />,    label: "Github",    href: "https://github.com/Raghul-18" },
             { icon: <LinkedInIcon />,  label: "LinkedIn",  href: "https://www.linkedin.com/in/raghul-prasanth/" },
             { icon: <InstagramIcon />, label: "Instagram", href: "https://www.instagram.com/rag.hul._/" },
-            { icon: <EmailIcon />,     label: "E-mail",    href: "mailto:raghulprasanth@email.com" },
+            { icon: <EmailIcon />,     label: "E-mail",    href: "mailto:raghul.18sp@gmail.com" },
           ].map(s => (
-            <a key={s.label} href={s.href} target={s.label !== "E-mail" ? "_blank" : undefined} rel="noreferrer" style={{ display: "flex", alignItems: "center", gap: 7, background: dark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)", border: dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(0,0,0,0.08)", borderRadius: 50, padding: "8px 16px", fontSize: 12, color: "var(--light)", textDecoration: "none", transition: "background 0.2s" }}
-              onMouseEnter={e => e.currentTarget.style.background = dark ? "rgba(255,255,255,0.09)" : "rgba(0,0,0,0.09)"}
-              onMouseLeave={e => e.currentTarget.style.background = dark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)"}
+            <a key={s.label} href={s.href} target={s.label !== "E-mail" ? "_blank" : undefined} rel="noreferrer" style={{ display: "flex", alignItems: "center", gap: 7, borderRadius: 50, padding: "9px 16px", fontSize: 12, color: "var(--light)", textDecoration: "none", transition: "background 0.2s" }}
             >{s.icon}{s.label}</a>
           ))}
         </div>
 
         {/* Stats row */}
-        <div style={{ display:"flex", gap:32, marginTop:32, opacity:0, animation:"fadeSlideUp 0.6s cubic-bezier(0.22,1,0.36,1) 0.65s forwards", flexWrap:"wrap" }}>
+        <div className="hero-stats" style={{ opacity:0, animation:"fadeSlideUp 0.6s cubic-bezier(0.22,1,0.36,1) 0.65s forwards" }}>
           {[
-            { label:"Years Building Products", value:5, suffix:"+" },
-            { label:"Projects shipped", value:10, suffix:"+" },
+            { label:"Years of experience", value:2, suffix:"+" },
+            { label:"Companies", value:WORK.length, suffix:"" },
             { label:"Technologies", value:15, suffix:"+" },
           ].map(s => (
             <div key={s.label} style={{ display:"flex", flexDirection:"column", gap:2 }}>
@@ -2661,211 +2109,143 @@ export default function Portfolio() {
         </div>
 
         {/* Hero carousel */}
-        <HeroCarousel dark={dark} />
+        <div id="articles" style={{ scrollMarginTop: 90 }}><HeroCarousel dark={dark} /></div>
+        </div>
+        <SnakeField dark={dark} held={intro === "play"} />
+        </div>
       </section>
 
       <hr style={{ border: "none", borderTop: divider }} />
 
       {/* ── ABOUT ── */}
-      <section id="about" style={{ padding: "80px 48px" }} className="about-pad">
-        <SectionHeader label="About" title="About" mb={40} />
-
-        {/* ── Bio + badge ── */}
-        <FadeIn>
-          <div style={{ maxWidth: 680, marginBottom: 40 }}>
-            <p style={{ fontSize: 15, color: "var(--light)", lineHeight: 1.9 }}>
-              I'm <em style={{ fontStyle:"italic", fontWeight:600, color:"var(--white)" }}>Raghul Prasanth</em>, a <em style={{ fontStyle:"italic", fontWeight:600, color:"var(--white)" }}>Full-Stack Developer</em> based in Chennai, India. I spent a year at Oracle OFSS building two enterprise MVPs end to end: a B2B lending platform in React and Node.js, and an insurance portal with a RAG chatbot. I owned everything from schema design to Docker deployments. I care about code that is maintainable and interfaces that actually make sense to use.
-            </p>
-            <div style={{ display:"inline-flex", alignItems:"center", gap:8, background: dark?"rgba(34,197,94,0.08)":"rgba(34,197,94,0.06)", border:"1px solid rgba(34,197,94,0.2)", borderRadius:50, padding:"6px 14px", marginTop:16 }}>
-              <span style={{ width:6, height:6, borderRadius:"50%", background:"#22c55e", animation:"pulse 2s infinite", flexShrink:0 }} />
-              <span style={{ fontSize:12, color:"#22c55e", fontFamily:"'Fira Code',monospace" }}>Prev @ Oracle OFSS · Open to full-time roles</span>
+      <section id="about" style={{ padding: "80px var(--gutter)" }} className="about-pad">
+        <SectionHeader title="About" />
+        <div className="about">
+          <div className="about-text">
+            <p className="about-lead">I like the messy middle: getting systems that were never meant to talk to each other to work as one.</p>
+            <p>I started out building web apps and APIs as an intern. Then came a year at Oracle, taking two products from an empty database to running software. Now I work on integrations full time, and spend my own time on how AI remembers and retrieves things.</p>
+            <p>I care about code that is maintainable and interfaces that actually make sense to use.</p>
+          </div>
+          <ul className="does">
+            {DOES.map(d => (
+              <li key={d.title}>
+                <button onClick={() => { if (d.role) setRole(d.role); if (d.area) setActiveTag(d.area); scrollTo(d.role ? "work" : "projects"); }}>
+                  <b>{d.title}</b><span>{d.text}</span><em>{d.link} <i>→</i></em>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {/* names with a number open the projects that use them */}
+        <dl className="stack">
+          {STACK.map(g => (
+            <div key={g.title}>
+              <dt>{g.title}</dt>
+              <dd>{g.items.map(name => {
+                const used = PROJECTS.filter(p => p.tags.includes(name)).length;
+                return used ? <button key={name} title={`Show the projects using ${name}`} onClick={() => { setActiveTag(name); scrollTo("projects"); }}>{name}<sup>{used}</sup></button> : <span key={name}>{name}</span>;
+              })}</dd>
             </div>
-          </div>
-        </FadeIn>
-
-        {/* ── Tech stack — 3-col grid ── */}
-        <FadeIn delay={60}>
-          <p style={{ fontSize: 12, color: "var(--mid)", marginBottom: 14, fontFamily: "'Fira Code',monospace", letterSpacing: "0.04em" }}>CORE STACK</p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 48 }} className="about-stack-grid">
-            {SKILL_CARDS.map(s => (
-              <div key={s.title}
-                style={{
-                  background: s.learning
-                    ? (dark ? "rgba(167,139,250,0.06)" : "rgba(124,58,237,0.04)")
-                    : (dark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.03)"),
-                  border: s.learning
-                    ? (dark ? "1px solid rgba(167,139,250,0.2)" : "1px solid rgba(124,58,237,0.15)")
-                    : (dark ? "1px solid rgba(255,255,255,0.06)" : "1px solid rgba(0,0,0,0.06)"),
-                  borderRadius: 14, padding: 16,
-                  transition: "border-color 0.25s, background 0.25s, transform 0.3s cubic-bezier(0.22,1,0.36,1), box-shadow 0.3s"
-                }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = s.learning ? (dark?"rgba(167,139,250,0.4)":"rgba(124,58,237,0.3)") : (dark?"rgba(255,255,255,0.14)":"rgba(0,0,0,0.14)"); e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = dark ? "0 8px 24px rgba(0,0,0,0.4)" : "0 8px 24px rgba(0,0,0,0.08)"; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = s.learning ? (dark?"rgba(167,139,250,0.2)":"rgba(124,58,237,0.15)") : (dark?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.06)"); e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "none"; }}>
-                <div style={{ display:"flex", alignItems:"center", gap:7, marginBottom:7 }}>
-                  <h4 style={{ fontFamily: "'Fira Code',monospace", fontSize: 12, fontWeight: 600, color: s.learning ? (dark?"#a78bfa":"#7c3aed") : "var(--white)", margin:0 }}>{s.title}</h4>
-                  {s.learning && <span style={{ fontSize:9, background: dark?"rgba(167,139,250,0.15)":"rgba(124,58,237,0.1)", color: dark?"#a78bfa":"#7c3aed", border: dark?"1px solid rgba(167,139,250,0.2)":"1px solid rgba(124,58,237,0.2)", borderRadius:50, padding:"1px 7px", fontFamily:"'Fira Code',monospace" }}>in progress</span>}
-                </div>
-                <p style={{ fontSize: 11, color: "var(--mid)", lineHeight: 1.9, margin:0 }}>{s.items}</p>
-              </div>
-            ))}
-          </div>
-        </FadeIn>
-
-        {/* ── Proficiency — 3-col bars ── */}
-        <FadeIn delay={120}>
-          <p style={{ fontSize: 12, color: "var(--mid)", marginBottom: 20, fontFamily: "'Fira Code',monospace", letterSpacing: "0.04em" }}>PROFICIENCY</p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "16px 48px" }} className="about-prof-grid">
-            {SKILLS.map(s => (
-              <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span style={{ fontSize: 12, color: "var(--mid)", fontFamily: "'Fira Code',monospace", width: 88, flexShrink: 0 }}>{s.label}</span>
-                <DotRating dots={s.dots} color={dotColor} />
-              </div>
-            ))}
-          </div>
-        </FadeIn>
-
+          ))}
+        </dl>
       </section>
 
       <hr style={{ border: "none", borderTop: divider }} />
 
       {/* ── WORK ── */}
-      <section id="work" style={{ padding: "80px 48px" }} className="work-pad">
+      <section id="work" style={{ padding: "80px var(--gutter)" }} className="work-pad">
         <FadeIn>
-          <SectionHeader label="Work" title="Experience" mb={48} />
-          {/* Vertical timeline */}
-          <div style={{ position:"relative", paddingLeft:32 }}>
-            {/* Timeline spine — left:12 centers on the 12px dots (paddingLeft32 - dotLeft26 + dotRadius6) */}
-            <div style={{ position:"absolute", left:12, top:16, bottom:16, width:1, background: dark?"rgba(255,255,255,0.1)":"rgba(0,0,0,0.1)" }} />
-            {WORK.map((w, wi) => (
-              <FadeIn key={w.id} delay={wi * 100}>
-                <div style={{ position:"relative", marginBottom: wi < WORK.length-1 ? 40 : 0 }}>
-                  {/* Timeline dot */}
-                  <div style={{ position:"absolute", left:-26, top:6, width:12, height:12, borderRadius:"50%", background: wi === 0 ? "#22c55e" : (dark?"#3D3D3D":"#d0d0d0"), border: wi === 0 ? "2px solid #22c55e" : (dark?"2px solid rgba(255,255,255,0.12)":"2px solid rgba(0,0,0,0.12)"), boxShadow: wi === 0 ? "0 0 0 3px rgba(34,197,94,0.15)" : "none", transition:"all 0.3s" }} />
-                  {/* Card */}
-                  <div onClick={() => setExpandedWork(expandedWork === w.id ? null : w.id)}
-                    style={{ background: expandedWork === w.id ? (dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.04)") : (dark?"rgba(255,255,255,0.02)":"rgba(0,0,0,0.02)"), border: dark?"1px solid rgba(255,255,255,0.06)":"1px solid rgba(0,0,0,0.06)", borderRadius:14, padding:"18px 20px", cursor:"pointer", transition:"background 0.2s, border-color 0.2s, transform 0.2s", userSelect:"none" }}
-                    onMouseEnter={e => { e.currentTarget.style.borderColor = dark?"rgba(255,255,255,0.12)":"rgba(0,0,0,0.12)"; e.currentTarget.style.transform="translateX(3px)"; }}
-                    onMouseLeave={e => { e.currentTarget.style.borderColor = dark?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.06)"; e.currentTarget.style.transform="translateX(0)"; }}>
-                    <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", gap:12, flexWrap:"wrap" }}>
-                      <div>
-                        <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap", marginBottom:4 }}>
-                          <span style={{ fontWeight:700, fontSize:15, color:"var(--white)", fontFamily:"'Fira Code',monospace" }}>{w.company}</span>
-                          <span style={{ fontSize:11, background: dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.05)", border: dark?"1px solid rgba(255,255,255,0.08)":"1px solid rgba(0,0,0,0.08)", borderRadius:50, padding:"2px 8px", color:"var(--mid)", fontFamily:"'Fira Code',monospace" }}>{w.type}</span>
-                          {wi === 0 && <span style={{ fontSize:11, background:"rgba(34,197,94,0.1)", border:"1px solid rgba(34,197,94,0.2)", borderRadius:50, padding:"2px 8px", color:"#22c55e", fontFamily:"'Fira Code',monospace" }}>● Recent</span>}
-                        </div>
-                        <div style={{ fontSize:13, color:"var(--mid)", marginBottom:2 }}>{w.role}</div>
-                        <div style={{ fontSize:11, color:"var(--mid)", opacity:0.7 }}>{w.location}</div>
-                      </div>
-                      <div style={{ display:"flex", alignItems:"center", gap:10, flexShrink:0 }}>
-                        <div style={{ textAlign:"right" }}>
-                          <div style={{ fontFamily:"'Fira Code',monospace", fontSize:11, color:"var(--mid)" }}>{w.date}</div>
-                          <div style={{ fontFamily:"'Fira Code',monospace", fontSize:11, color:"var(--mid)", opacity:0.6 }}>→ {w.dur}</div>
-                        </div>
-                        <div style={{ color:"var(--mid)", transition:"transform 0.3s cubic-bezier(0.22,1,0.36,1)", transform: expandedWork === w.id ? "rotate(180deg)" : "rotate(0deg)" }}>
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6,9 12,15 18,9"/></svg>
-                        </div>
-                      </div>
+          <SectionHeader title="Experience" />
+          {phone ? <RoleCards work={WORK} role={role} onRole={setRole} /> : (
+          <div className="roles" style={{ "--count": WORK.length }}>
+            {WORK.map((w, wi) => {
+              const on = role === w.id;
+              return (
+                <Fragment key={w.id}>
+                  <button className={`role${on ? " on" : ""}${wi === 0 ? " now" : ""}`} style={{ "--row": wi + 1, "--tint": w.tint }} aria-expanded={on} aria-controls={`role-${w.id}`} onClick={() => setRole(w.id)}>
+                    <small>{w.date}{w.dur && ` – ${w.dur}`}</small>
+                    <b>{w.short || w.company}</b>
+                    <span>{w.role}</span>
+                  </button>
+                  <article id={`role-${w.id}`} className={`role-panel${on ? " on" : ""}`} style={{ "--tint": w.tint }} inert={!on}>
+                    <div className="role-lead">
+                      <h3>{w.company}</h3>
+                      {(w.type || w.location) && <small>{[w.type, w.location].filter(Boolean).join(" · ")}</small>}
+                      <p className="role-about">{w.about}</p>
+                      <RoleShow work={w} on={on} />
                     </div>
-                    {expandedWork === w.id && (
-                      <ul style={{ listStyle:"none", display:"flex", flexDirection:"column", gap:8, marginTop:16, paddingTop:16, borderTop: dark?"1px solid rgba(255,255,255,0.06)":"1px solid rgba(0,0,0,0.06)" }}>
-                        {w.bullets.map((b, bi) => {
-                          const isHeader = b.startsWith("──");
-                          return (
-                            <li key={bi} style={{
-                              display: "flex", gap: 10, alignItems: "flex-start",
-                              fontSize: isHeader ? 11 : 13,
-                              color: isHeader ? "var(--white)" : "var(--mid)",
-                              lineHeight: 1.7,
-                              marginTop: isHeader && bi !== 0 ? 12 : 0,
-                              fontFamily: isHeader ? "'Fira Code',monospace" : "inherit",
-                              fontWeight: isHeader ? 600 : 400,
-                              opacity: 0,
-                              animation: `fadeSlideUp 0.4s cubic-bezier(0.22,1,0.36,1) ${bi * 60}ms forwards`
-                            }}>
-                              {!isHeader && <span style={{ color:"#22c55e", marginTop:2, flexShrink:0, fontSize:10 }}>▸</span>}
-                              {b}
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-              </FadeIn>
-            ))}
+                    <RolePoints work={w} />
+                  </article>
+                </Fragment>
+              );
+            })}
           </div>
-          <div style={{ textAlign:"right", paddingTop:24, marginTop:8 }}>
-            <p style={{ fontSize:12, color:"var(--mid)" }}>Corporate experience</p>
-            <strong style={{ fontFamily:"'Fira Code',monospace", fontSize:13, color:"var(--white)", fontStyle:"italic" }}>~ 1.5 years</strong>
-          </div>
+          )}
         </FadeIn>
       </section>
 
       <hr style={{ border: "none", borderTop: divider }} />
 
       {/* ── PROJECTS ── */}
-      <section id="projects" style={{ padding: "80px 48px" }} className="projects-pad">
-        <SectionHeader label="Projects" title="Projects" mb={24} />
-        {/* Tag filter */}
-        <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:40 }}>
+      <section id="projects" style={{ padding: "80px var(--gutter)" }} className="projects-pad">
+        <SectionHeader title="Projects">
+        <div className="filters">
           <button onClick={() => setActiveTag(null)} style={{ background: activeTag === null ? "var(--white)" : "transparent", color: activeTag === null ? "var(--bg)" : "var(--mid)", border: dark ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(0,0,0,0.12)", borderRadius:50, padding:"5px 14px", fontFamily:"'Fira Code',monospace", fontSize:11, cursor:"pointer", transition:"all 0.2s" }}>All</button>
-          {[...new Set(PROJECTS.flatMap(p => p.tags))].map(tag => (
-            <button key={tag} onClick={() => setActiveTag(activeTag === tag ? null : tag)} style={{ background: activeTag === tag ? "var(--white)" : "transparent", color: activeTag === tag ? "var(--bg)" : "var(--mid)", border: dark ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(0,0,0,0.12)", borderRadius:50, padding:"5px 14px", fontFamily:"'Fira Code',monospace", fontSize:11, cursor:"pointer", transition:"all 0.2s" }}>{tag}</button>
+          {[...AREAS, ...(activeTag && !AREAS.includes(activeTag) ? [activeTag] : [])].map(tag => (
+            <button key={tag} onClick={() => setActiveTag(activeTag === tag ? null : tag)} style={{ background: activeTag === tag ? "var(--white)" : "transparent", color: activeTag === tag ? "var(--bg)" : "var(--mid)", border: dark ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(0,0,0,0.12)", borderRadius:50, padding:"5px 14px", fontFamily:"'Fira Code',monospace", fontSize:11, cursor:"pointer", transition:"all 0.2s" }}>{tag}{!AREAS.includes(tag) && " ×"}</button>
           ))}
         </div>
-        {PROJECTS.filter(p => !activeTag || p.tags.includes(activeTag)).map((p, pi) => (
-          <FadeIn key={p.id} delay={pi * 60}>
-            <div className="project-item-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48, padding: "48px 0", borderTop: pi === 0 ? "none" : divider, alignItems: "center", direction: p.rev ? "rtl" : "ltr" }}>
-              <div style={{ direction: "ltr" }}>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
-                  {p.status.map(s => <StatusBadge key={s} type={s} />)}
-                </div>
-                <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginBottom: 14 }}>
-                  {p.tags.map(t => (
-                    <span key={t} onClick={() => setActiveTag(activeTag === t ? null : t)} style={{ background: activeTag === t ? (dark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.12)") : (dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)"), border: activeTag === t ? (dark ? "1px solid rgba(255,255,255,0.2)" : "1px solid rgba(0,0,0,0.2)") : (dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(0,0,0,0.08)"), borderRadius: 6, padding: "4px 10px", fontFamily: "'Fira Code',monospace", fontSize: 11, color: activeTag === t ? "var(--white)" : "var(--mid)", cursor:"pointer", transition:"all 0.2s" }}>{t}</span>
-                  ))}
-                </div>
-                <div style={{ fontFamily: "'Fira Code',monospace", fontSize: 22, fontWeight: 700, color: "var(--white)", marginBottom: 12 }}>{p.name}</div>
-                {p.desc.map((d, di) => <p key={di} style={{ fontSize: 13, color: "var(--mid)", lineHeight: 1.8, marginBottom: 6 }}>{d}</p>)}
-                <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-                  {p.githubLink && (
-                    <a href={p.githubLink} target="_blank" rel="noreferrer" title="View on GitHub" style={{ width: 36, height: 36, borderRadius: "50%", border: dark ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(0,0,0,0.12)", background: "transparent", color: "var(--white)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, textDecoration: "none", transition: "background 0.2s" }}
-                      onMouseEnter={e => e.currentTarget.style.background = dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"}
-                      onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                    >⌘</a>
-                  )}
-                  {p.articleLink && (
-                    <a href={p.articleLink} target="_blank" rel="noreferrer" title="Read Article" style={{ width: 36, height: 36, borderRadius: "50%", border: dark ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(0,0,0,0.12)", background: "transparent", color: "var(--white)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, textDecoration: "none", transition: "background 0.2s" }}
-                      onMouseEnter={e => e.currentTarget.style.background = dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"}
-                      onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                    >↗</a>
-                  )}
-                  {!p.githubLink && !p.articleLink && (
-                    ["⌘","↗"].map(ic => (
-                      <a key={ic} href="#" style={{ width: 36, height: 36, borderRadius: "50%", border: dark ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(0,0,0,0.12)", background: "transparent", color: "var(--mid)", cursor: "default", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, textDecoration: "none", opacity: 0.35 }}>{ic}</a>
-                    ))
-                  )}
-                </div>
-              </div>
-              <TiltCard dark={dark} style={{ direction:"ltr", borderRadius:16, overflow:"hidden", background: dark?"#1a1a26":"#e8e8f0", aspectRatio:"4/3", display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
-                {p.visual === "drift"  && <DriftMiniVisual />}
-                {p.visual === "gostat" && <GostatVisual />}
-                {p.visual === "kana"   && <KanaVisual />}
-                {p.visual === "anime"  && <AnimeVisual />}
-                {p.visual === "chat"   && <ChatVisual />}
-                {p.visual === "ai"     && <AIVisual />}
-                {p.visual === "zoro"   && <ZoroVisual />}
-              </TiltCard>
+        </SectionHeader>
+        <div className="project-stack swipe" ref={stackRef}>
+          {PROJECTS.filter(p => !activeTag || p.areas.includes(activeTag) || p.tags.includes(activeTag)).map((p, pi, list) => (
+            <div key={p.id} className="project-slot" style={{ "--n": pi, viewTransitionName: `project-${p.id}` }}>
+              <FadeIn>
+                <article className={`card project-card p-${p.scene}`} style={{ "--accent": `rgb(${p.color})`, "--tone": tones(dark)[RGB.indexOf(p.color)], "--glow": p.color.join() }}>
+                  <div className="project-text">
+                    <div className="project-top">
+                      <span className="project-no">{String(pi + 1).padStart(2, "0")}<i> / {String(list.length).padStart(2, "0")}</i></span>
+                      {p.status.map(s => <StatusBadge key={s} type={s} />)}
+                    </div>
+                    <div className="project-copy">
+                    <h3>{p.name}</h3>
+                    <p className="project-hook">{p.hook}</p>
+                    <dl><dt>Problem</dt><dd>{p.why}</dd><dt>Approach</dt><dd>{p.how}</dd></dl>
+                    </div>
+                    <div className="project-foot">
+                    <div className="chips">
+                      {p.tags.map(t => (
+                        <button key={t} className={`chip${activeTag === t ? " on" : ""}`} aria-pressed={activeTag === t} onClick={() => setActiveTag(activeTag === t ? null : t)}>{t}</button>
+                      ))}
+                    </div>
+                    {(p.githubLink || p.articleLink) && (
+                      <div className="project-links">
+                        {p.githubLink && <a href={p.githubLink} target="_blank" rel="noreferrer"><GithubIcon /> View code <b>→</b></a>}
+                        {p.articleLink && <a href={p.articleLink} target="_blank" rel="noreferrer">Read article <b>→</b></a>}
+                      </div>
+                    )}
+                    </div>
+                  </div>
+                  <div className="project-scene">
+                    <DotScene scene={p.scene} color={p.color} dark={dark} pitch={phone && p.scene === "lender" ? 8 : undefined} />
+                    <span>{p.caption}</span>
+                  </div>
+                </article>
+              </FadeIn>
             </div>
-          </FadeIn>
-        ))}
+          ))}
+        </div>
+        <div className="swipe-dots">
+          {PROJECTS.filter(p => !activeTag || p.areas.includes(activeTag) || p.tags.includes(activeTag)).map((p, i) => (
+            <button key={p.id} className={i === card ? "on" : ""} style={{ "--accent": tones(dark)[RGB.indexOf(p.color)] }} aria-label={`Show ${p.name}`} aria-current={i === card} onClick={() => goCard(i)}><i /></button>
+          ))}
+        </div>
       </section>
 
       <hr style={{ border: "none", borderTop: divider }} />
 
       {/* ── ARTICLES ──
-      <section id="articles" style={{ padding: "80px 48px" }} className="articles-pad">
-        <SectionHeader label="Articles" title="Articles" mb={48} />
+      <section id="articles" style={{ padding: "80px var(--gutter)" }} className="articles-pad">
+        <SectionHeader title="Articles" />
         <div style={{ display: "grid", gridTemplateColumns: "36px 1fr", gap: "0 24px" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {ARTICLES_PAGES.map((_, i) => (
@@ -2898,134 +2278,46 @@ export default function Portfolio() {
       </section> */}
 
       {/* ── FOOTER / CONTACT ── */}
-      <footer id="contact" style={{ borderTop: divider, padding: "64px 48px 40px" }} className="footer-pad">
-        <div className="footer-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48, alignItems: "start" }}>
-          {/* Left */}
-          <FadeIn>
-            <div style={{ fontFamily: "'Fira Code',monospace", fontSize: 12, color: "var(--mid)", marginBottom: 16 }}>... /Contacts ...</div>
-            <div className="contact-name-size" style={{ fontFamily: "'Fira Code',monospace", fontSize: "clamp(36px,5vw,60px)", fontWeight: 700, color: "var(--white)", lineHeight: 1 }}>Raghul<br />Prasanth</div>
-            <div style={{ fontSize: 12, color: "var(--mid)", marginTop: 8, marginBottom: 20 }}>Full-Stack Developer · UI/UX Designer</div>
-            {/* Social icon buttons */}
-            <div style={{ display: "flex", gap: 10, marginBottom: 32, flexWrap: "wrap" }}>
-              {[
-                { icon: <GithubIcon />,    label: "Github",    href: "https://github.com/Raghul-18" },
-                { icon: <LinkedInIcon />,  label: "LinkedIn",  href: "https://www.linkedin.com/in/raghul-prasanth/" },
-                { icon: <EmailIcon />,     label: "E-mail",    href: "mailto:raghul.18sp@gmail.com" },
-                { icon: <InstagramIcon />, label: "Instagram", href: "https://www.instagram.com/rag.hul._/" },
-              ].map(s => (
-                <a key={s.label} href={s.href}
-                  title={s.label}
-                  style={{ width: 38, height: 38, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: dark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)", border: dark ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(0,0,0,0.1)", color: "var(--mid)", textDecoration: "none", transition: "all 0.2s" }}
-                  onMouseEnter={e => { e.currentTarget.style.background = dark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)"; e.currentTarget.style.color = "var(--white)"; e.currentTarget.style.borderColor = dark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.2)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = dark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)"; e.currentTarget.style.color = "var(--mid)"; e.currentTarget.style.borderColor = dark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)"; }}
-                >{s.icon}</a>
-              ))}
-            </div>
-            {/* Timezone + availability */}
-            <div style={{ marginBottom:24, display:"flex", flexDirection:"column", gap:8 }}>
-              <TimezoneWidget dark={dark} />
-            </div>
-            <ContactForm dark={dark} />
+      <footer id="contact" style={{ borderTop: divider, padding: "80px var(--gutter) 32px" }} className="footer-pad">
+        <FadeIn>
+          <div className="foot-top">
+            <FooterQuote />
+          </div>
+        </FadeIn>
+        <div className="foot-main">
+          <FadeIn style={{ display: "grid" }}>
+            <div className="foot-form"><ContactForm dark={dark} /></div>
           </FadeIn>
-          {/* Right */}
-          <FadeIn delay={100}>
-            <nav style={{ display: "flex", gap: 22, marginBottom: 28, flexWrap: "wrap", background: "none", padding: 0, border: "none", backdropFilter: "none" }}>
-              {navLinks.map(l => (
-                <button key={l.id} onClick={() => scrollTo(l.id)} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "var(--mid)", fontFamily: "'Open Sans',sans-serif", transition: "color 0.2s", padding: 0 }}
-                  onMouseEnter={e => e.currentTarget.style.color = "var(--white)"}
-                  onMouseLeave={e => e.currentTarget.style.color = "var(--mid)"}>{l.label}</button>
-              ))}
-            </nav>
-            <p style={{ fontSize: 11, color: "var(--mid)", fontFamily: "'Fira Code',monospace", letterSpacing: "0.06em", marginBottom: 12 }}>AVAILABILITY</p>
-            <div className="footer-avail-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 28 }}>
-              {[
-                { label: "Freelance Projects", color: "#22c55e", bg: "rgba(34,197,94,0.08)",  border: "rgba(34,197,94,0.2)" },
-                { label: "Consulting",         color: "#3b82f6", bg: "rgba(59,130,246,0.08)", border: "rgba(59,130,246,0.2)" },
-                { label: "Full-time Roles",    color: "#a855f7", bg: "rgba(168,85,247,0.08)", border: "rgba(168,85,247,0.2)" },
-                { label: "Remote Work",        color: "#f97316", bg: "rgba(249,115,22,0.08)", border: "rgba(249,115,22,0.2)" },
-              ].map(av => (
-                <button key={av.label} onClick={() => scrollTo("contact")} style={{ display: "flex", alignItems: "center", gap: 8, background: av.bg, border: `1px solid ${av.border}`, borderRadius: 10, padding: "10px 14px", fontSize: 12, color: av.color, cursor: "pointer", fontFamily: "'Open Sans',sans-serif", transition: "opacity 0.2s", textAlign: "left" }}
-                  onMouseEnter={e => e.currentTarget.style.opacity = "0.75"}
-                  onMouseLeave={e => e.currentTarget.style.opacity = "1"}>
-                  <span style={{ width: 7, height: 7, borderRadius: "50%", background: av.color, flexShrink: 0, animation: "pulse 2s infinite" }} />
-                  {av.label}
-                </button>
-              ))}
-            </div>
-            <div style={{ display:"flex", gap:10, flexWrap:"wrap", alignItems:"center" }}>
-              <a href={RESUME_LINK} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "transparent", border: dark ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(0,0,0,0.12)", borderRadius: 50, padding: "10px 20px", fontSize: 13, color: "var(--mid)", textDecoration: "none", transition: "all 0.2s" }}
-                onMouseEnter={e => { e.currentTarget.style.color = "var(--white)"; e.currentTarget.style.borderColor = dark ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.3)"; }}
-                onMouseLeave={e => { e.currentTarget.style.color = "var(--mid)"; e.currentTarget.style.borderColor = dark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.12)"; }}>
-                <DownloadIcon /> Download Resume
-              </a>
-              <span style={{ fontSize:11, color:"var(--mid)", fontFamily:"'Fira Code',monospace", display:"flex", alignItems:"center", gap:5 }}>
-                <span style={{ width:5, height:5, borderRadius:"50%", background:"#22c55e", animation:"pulse 2s infinite" }} />
-                Usually responds within 24hrs
-              </span>
-            </div>
-
-            {/* Cycling quote */}
-            <FooterQuote dark={dark} />
-
-            {/* Mini dino preview card */}
-            <div
-              onClick={() => setDinoOpen(true)}
-              style={{
-                marginTop: 16, cursor: "pointer", borderRadius: 16, overflow: "hidden",
-                border: dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(0,0,0,0.08)",
-                background: dark ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.02)",
-                transition: "border-color 0.25s, transform 0.35s cubic-bezier(0.22,1,0.36,1), box-shadow 0.35s",
-              }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = dark ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.18)"; e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = dark ? "0 12px 32px rgba(0,0,0,0.4)" : "0 12px 32px rgba(0,0,0,0.07)"; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"; e.currentTarget.style.transform = "none"; e.currentTarget.style.boxShadow = "none"; }}
-            >
-              {/* Mini canvas preview */}
+          <FadeIn delay={100} style={{ display: "grid", gap: 16, gridTemplateRows: "auto 1fr" }}>
+            <TimezoneWidget />
+            <button className="dino-card" onClick={() => setDinoOpen(true)}>
               <DinoMiniPreview dark={dark} />
-              {/* Card footer */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px", borderTop: dark ? "1px solid rgba(255,255,255,0.06)" : "1px solid rgba(0,0,0,0.06)" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 16 }}>🦕</span>
-                  <div>
-                    <div style={{ fontFamily: "'Fira Code',monospace", fontSize: 12, fontWeight: 600, color: "var(--white)" }}>Dino Run</div>
-                    <div style={{ fontSize: 11, color: "var(--mid)" }}>Easter egg — click to play</div>
-                  </div>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, background: dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)", borderRadius: 50, padding: "5px 12px", fontSize: 12, color: "var(--mid)", fontFamily: "'Fira Code',monospace" }}>
-                  Play ↗
-                </div>
-              </div>
-            </div>
+              <span className="dino-foot"><span><b>Dino Run</b>Click to play</span><em>Play ↗</em></span>
+            </button>
           </FadeIn>
+        </div>
+        <div className="foot-end">
+          <div>
+            <div className="contact-name-size foot-name">Raghul Prasanth</div>
+
+          </div>
+          <ul className="foot-links">
+            {[["Github", "https://github.com/Raghul-18"], ["LinkedIn", "https://www.linkedin.com/in/raghul-prasanth/"], ["Instagram", "https://www.instagram.com/rag.hul._/"], ["E-mail", "mailto:raghul.18sp@gmail.com"], ["Resume", RESUME_LINK]].map(([label, href]) => (
+              <li key={label}><a href={href} target={label === "E-mail" ? undefined : "_blank"} rel="noreferrer">{label} <i>↗</i></a></li>
+            ))}
+          </ul>
         </div>
         <div style={{ marginTop: 48, paddingTop: 24, borderTop: divider, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
           <span style={{ fontSize: 12, color: "var(--mid)", fontFamily: "'Open Sans',sans-serif" }}>
-            Made in React with ❤️ by <span style={{ color: "var(--white)", fontWeight: 600 }}>Raghul Prasanth S P</span>
+            Made in React with ❤️
           </span>
           <span style={{ fontSize: 12, color: "var(--mid)", fontFamily: "'Open Sans',sans-serif" }}>
-            © {new Date().getFullYear()} Raghul Prasanth S P. All rights reserved.
+            © {new Date().getFullYear()}. All rights reserved.
           </span>
         </div>
       </footer>
 
-      {/* ── SCROLL TO TOP ── */}
-      {showScrollTop && (
-        <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          style={{ position: "fixed", bottom: 32, right: 86, zIndex: 99, width: 44, height: 44, borderRadius: "50%", background: dark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)", border: dark ? "1px solid rgba(255,255,255,0.15)" : "1px solid rgba(0,0,0,0.12)", color: "var(--white)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", backdropFilter: "blur(8px)", animation: "fadeSlide 0.3s ease" }}
-          onMouseEnter={e => e.currentTarget.style.background = dark ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.15)"}
-          onMouseLeave={e => e.currentTarget.style.background = dark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)"}>
-          <ChevronUp />
-        </button>
-      )}
-
-      {/* ── DINO PEEK BUTTON ── */}
-      <button
-        onClick={() => setDinoOpen(true)}
-        title="Play Dino Game"
-        style={{ position: "fixed", bottom: 32, right: 32, zIndex: 99, width: 44, height: 44, borderRadius: "50%", background: dark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)", border: dark ? "1px solid rgba(255,255,255,0.15)" : "1px solid rgba(0,0,0,0.12)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", backdropFilter: "blur(8px)", fontSize: 20, transition: "transform 0.25s cubic-bezier(0.34,1.56,0.64,1), background 0.2s", animation: "fadeSlide 0.3s ease" }}
-        onMouseEnter={e => { e.currentTarget.style.transform = "scale(1.2) rotate(-10deg)"; e.currentTarget.style.background = dark ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.15)"; }}
-        onMouseLeave={e => { e.currentTarget.style.transform = "scale(1) rotate(0deg)"; e.currentTarget.style.background = dark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)"; }}>
-        🦕
-      </button>
+      <Journey onTravel={scrollTo} onTerminal={() => setTerminalOpen(true)} />
 
       {/* ── DINO GAME MODAL ── */}
       {dinoOpen && <DinoModal onClose={() => setDinoOpen(false)} dark={dark} />}
