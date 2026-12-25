@@ -5,6 +5,7 @@ import { RoleCards, RolePoints, RoleShow } from "./Roles";
 import { useMedia, useSwipe } from "./swipe";
 import { BRIGHT, DEEP, RGB, tones } from "./palette";
 import SnakeField from "./SnakeField";
+import { PatchBlast, PatchPeek, PatchPerch } from "./Patch";
 import DotScene from "./DotScene";
 import Intro from "./Intro";
 import "./cards.css";
@@ -1293,7 +1294,7 @@ const ASCII_BANNER = [
   " Integration Engineer · Chennai",
 ];
 
-function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
+function Terminal({ onClose, dark, onThemeToggle, onDinoOpen, onPatch }) {
   const BOOT_LINES = [
     { type:"ban", text: ASCII_BANNER[0] },
     { type:"ban", text: ASCII_BANNER[1] },
@@ -1316,6 +1317,7 @@ function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
   const [sending,      setSending]     = useState(false);
   const [tabMatches,   setTabMatches]  = useState([]);
   const [hackMode,     setHackMode]    = useState(false);
+  const [ache,         setAche]        = useState(0);
   const endRef   = useRef(null);
   const inputRef = useRef(null);
   const timers   = useRef([]);
@@ -1634,7 +1636,22 @@ function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
       return;
     }
 
-    addImmediate([{ type:"err", text:`  command not found: ${trimmed}. Type "help".` }]);
+    if (lower === "patch") {
+      setAche(2);
+      addImmediate([{ type:"sys", text:"  Bzzt?" }]);
+      timers.current.push(setTimeout(onPatch, 1100));
+      return;
+    }
+
+    /* Each wrong command charges Patch up. The third is too much. */
+    const worse = Math.min(ache + 1, 3);
+    setAche(worse);
+    addImmediate([
+      { type:"err", text:`  command not found: ${trimmed}. Type "help".` },
+      ...(worse === 2 ? [{ type:"sys", text:"  Patch is getting tangled up." }] : []),
+      ...(worse === 3 ? [{ type:"sys", text:"  Bzzt... bzzt... SURGE!" }] : []),
+    ]);
+    if (worse === 3) timers.current.push(setTimeout(onPatch, 1100));
   };
 
   const onKey = e => {
@@ -1662,7 +1679,7 @@ function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
   return (
     <div className="term" style={{ position:"fixed", inset:0, zIndex:9990, background:"rgba(0,0,0,0.88)", display:"flex", alignItems:"center", justifyContent:"center" }}
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div style={{ width:"min(700px,98vw)", background:"#0a0a0a", borderRadius:16, border:"1px solid rgba(255,255,255,0.1)", overflow:"hidden", boxShadow:"0 40px 100px rgba(0,0,0,0.8)", display:"flex", flexDirection:"column", maxHeight:"92vh" }}>
+      <div style={{ width:"min(700px,98vw)", background:"#0a0a0a", borderRadius:16, border:"1px solid rgba(255,255,255,0.1)", overflow:"hidden", boxShadow:"0 40px 100px rgba(0,0,0,0.8)", display:"flex", flexDirection:"column", maxHeight:"92vh", position:"relative" }}>
 
         {/* ── title bar ── */}
         <div style={{ display:"flex", alignItems:"center", gap:8, padding:"12px 16px", borderBottom:"1px solid rgba(255,255,255,0.07)", background:"rgba(255,255,255,0.025)", flexShrink:0 }}>
@@ -1691,8 +1708,10 @@ function Terminal({ onClose, dark, onThemeToggle, onDinoOpen }) {
           <div ref={endRef} />
         </div>
 
+        {ache > 0 && !contactMode && <PatchPeek ache={ache} />}
+
         {/* ── input ── */}
-        <div style={{ display:"flex", alignItems:"center", gap:10, padding:"12px 20px", borderTop:"1px solid rgba(255,255,255,0.07)", background: contactMode ? "rgba(52,211,153,0.04)" : "rgba(167,139,250,0.03)", flexShrink:0, transition:"background 0.3s" }}>
+        <div style={{ position:"relative", zIndex:1, display:"flex", alignItems:"center", gap:10, padding:"12px 20px", borderTop:"1px solid rgba(255,255,255,0.07)", background: contactMode ? "rgba(52,211,153,0.04)" : "rgba(167,139,250,0.03)", flexShrink:0, transition:"background 0.3s" }}>
           <span style={{ color: contactMode ? "#34d399" : BRIGHT[0], fontFamily:"'Fira Code',monospace", fontSize:13, flexShrink:0 }}>
             {contactMode ? `[${contactMode}] ›` : "~ %"}
           </span>
@@ -1865,6 +1884,7 @@ export default function Portfolio() {
   const [roleVisible, setRoleVisible] = useState(true);
   const [dinoOpen, setDinoOpen]           = useState(false);
   const [terminalOpen, setTerminalOpen]   = useState(false);
+  const [patch, setPatch]             = useState(false);
   const [scrollPct, setScrollPct]         = useState(0);
   const [mousePos, setMousePos]           = useState({ x: 0, y: 0 });
   const [activeTag, setActiveTagState]    = useState(null);
@@ -1951,6 +1971,17 @@ export default function Portfolio() {
     return () => mq.removeEventListener("change", h);
   }, []);
 
+  /* Hidden: go to the QR code, then let Patch loose on it */
+  const callPatch = () => {
+    const qr = document.querySelector(".snake");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !qr) return; // it just stands there, puzzled
+    setTerminalOpen(false); setMenuOpen(false);
+    if (patch) return;
+    const box = qr.getBoundingClientRect(), bottom = box.bottom + scrollY;
+    window.scrollTo({ top: bottom <= innerHeight ? 0 : box.top + scrollY - (innerHeight - box.height) / 2, behavior: "smooth" });
+    setPatch(true);
+  };
+
   const scrollTo = id => { document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); setMenuOpen(false); };
   const navLinks = [
     { label: "About",    id: "about" },
@@ -1966,7 +1997,8 @@ export default function Portfolio() {
       <ReadingProgress dark={dark} />
       {/* Spotlight overlay */}
       <div style={{ position:"fixed", inset:0, pointerEvents:"none", zIndex:1, background:`radial-gradient(circle 380px at ${mousePos.x}px ${mousePos.y}px, transparent 0%, ${dark ? "rgba(0,0,0,0.18)" : "rgba(0,0,0,0.06)"} 100%)` }} />
-      {terminalOpen && <Terminal onClose={() => setTerminalOpen(false)} dark={dark} onThemeToggle={v => setDark(v)} onDinoOpen={() => setDinoOpen(true)} />}
+      {terminalOpen && <Terminal onClose={() => setTerminalOpen(false)} dark={dark} onThemeToggle={v => setDark(v)} onDinoOpen={() => setDinoOpen(true)} onPatch={callPatch} />}
+      {patch && <PatchBlast dark={dark} onDone={() => setPatch(false)} />}
       <FontLink />
       <style>{`
         *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -2317,7 +2349,8 @@ export default function Portfolio() {
         </div>
       </footer>
 
-      <Journey onTravel={scrollTo} onTerminal={() => setTerminalOpen(true)} />
+      <PatchPerch dark={dark} away={patch || intro === "play"} onPoke={callPatch} />
+      <Journey onTravel={scrollTo} onTerminal={() => setTerminalOpen(true)} onPoke={callPatch} />
 
       {/* ── DINO GAME MODAL ── */}
       {dinoOpen && <DinoModal onClose={() => setDinoOpen(false)} dark={dark} />}
