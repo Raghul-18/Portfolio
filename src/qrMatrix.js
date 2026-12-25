@@ -1,4 +1,4 @@
-/* The starting dot pattern, laid out like a QR code */
+/* A real QR code for https://linkedin.com/in/raghul-prasanth, so every dot matters */
 export const QR = [
   "#######...#..#..#####.#######",
   "#.....#......#####..#.#.....#",
