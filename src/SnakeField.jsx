@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { RGB } from "./palette";
+import { tones } from "./palette";
 import { QR } from "./qrMatrix";
 
 const N = QR.length;
-const HOT = RGB[0];
+const QUIET = 4; // empty columns a scanner needs beside the code
 const CORNERS = [[0, 0], [N - 7, 0], [0, N - 7]];
 const DIRS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
 const clamp = v => Math.max(0, Math.min(1, v));
@@ -11,9 +11,11 @@ const ease = t => 1 - Math.pow(1 - clamp(t), 3);
 const hash = (x, y) => { const s = Math.sin(x * 12.99 + y * 78.23) * 43758.5453; return s - Math.floor(s); };
 const inCorner = (x, y) => CORNERS.some(([cx, cy]) => x >= cx && x < cx + 7 && y >= cy && y < cy + 7);
 
-/* A QR-style dot pattern set into the page. A snake wanders through it eating
-   dots, which grow back. Click (or press Enter) to steer it yourself. */
 const TAP = window.matchMedia("(hover: none), (pointer: coarse)").matches ? "tap" : "click";
+
+/* A working QR code set into the page. Left alone, the snake only lights up the
+   dots it passes, so the code always scans. Click (or press Enter) to steer it
+   and eat them; the code is made whole again when the game ends. */
 
 export default function SnakeField({ dark, held = false }) {
   const stage = useRef(null), canvas = useRef(null), api = useRef({}), night = useRef(dark);
@@ -46,9 +48,9 @@ export default function SnakeField({ dark, held = false }) {
       qx = cols - N; qy = Math.floor((rows - N) / 2);
       el.parentElement.style.setProperty("--qr", `${Math.round(N * m)}px`);
       food = new Map();
-      QR.forEach((row, y) => [...row].forEach((c, x) => { if (c === "#" && !inCorner(x, y)) food.set(key(x + qx, y + qy), { x: x + qx, y: y + qy, born: 0.2 + hash(x, y) * 1.3, gone: false, a: 1 }); }));
-      for (let x = 0; x < qx; x++) for (let y = 0; y < rows; y++) {
-        const near = (x + 1) / (qx + 1);
+      QR.forEach((row, y) => [...row].forEach((c, x) => { if (c === "#" && !inCorner(x, y)) food.set(key(x + qx, y + qy), { x: x + qx, y: y + qy, born: 0.2 + hash(x, y) * 1.3, gone: false, a: 1, code: true }); }));
+      for (let x = 0; x < qx - QUIET; x++) for (let y = 0; y < rows; y++) {
+        const near = (x + 1) / (qx - QUIET + 1);
         if (hash(x + 40, y) < 0.5 * near * near) food.set(key(x, y), { x, y, born: 0.6 + (1 - near) * 1.2, gone: false, a: 0.15 + near * 0.7 });
       }
       reset();
@@ -98,44 +100,45 @@ export default function SnakeField({ dark, held = false }) {
       snake.unshift(next);
       const f = food.get(key(...next));
       if (f && !f.gone) {
-        f.gone = true; f.born = clock + 14 + Math.random() * 8;
-        if (play) { eaten++; setScore(eaten); grow++; } else if (snake.length < 20) grow++;
+        if (play || !f.code) { f.gone = true; f.born = clock + 14 + Math.random() * 8; }
+        if (play) { eaten++; setScore(eaten); grow++; } else if (snake.length < 14) grow++;
       }
       if (grow > 0) grow--; else snake.pop();
     };
     const start = () => { reset(); play = true; eaten = 0; setScore(0); setPlaying(true); };
-    const stop = () => { if (!play) return; play = false; setPlaying(false); setBest(b => Math.max(b, eaten)); reset(); };
+    const stop = () => { if (!play) return; play = false; setPlaying(false); setBest(b => Math.max(b, eaten)); food.forEach(f => { if (f.gone) f.born = clock + hash(f.x, f.y) * 0.5; }); reset(); };
 
     const paint = () => {
       if (!ready) return;
-      const lit = night.current, ink = lit ? [122, 122, 126] : [138, 138, 142];
+      const lit = night.current, ink = lit ? [158, 158, 163] : [92, 92, 97], hot = tones(lit)[0];
       const X = x => ox + (x + 0.5) * m, Y = y => oy + (y + 0.5) * m;
       ctx.clearRect(0, 0, w, h); ctx.globalAlpha = 1;
 
-      const line = lit ? "255,255,255" : "0,0,0";
-      CORNERS.forEach(([cx, cy], i) => {
+            CORNERS.forEach(([cx, cy], i) => {
         const p = still ? 1 : ease((clock - 0.2 - i * 0.15) / 0.9), hit = clamp(1 - (clock - crash) / 0.6);
-        ctx.globalAlpha = p; ctx.strokeStyle = `rgba(${line},${0.15 + hit * 0.4})`; ctx.lineWidth = m;
+        ctx.globalAlpha = p; ctx.strokeStyle = hit ? hot : `rgb(${ink})`; ctx.lineWidth = m;
         ctx.beginPath(); ctx.roundRect(ox + (qx + cx + 0.5) * m, oy + (qy + cy + 0.5) * m, m * 6, m * 6, m * 2); ctx.stroke();
-        ctx.fillStyle = `rgb(${HOT})`;
+        ctx.fillStyle = hot;
         for (let a = 0; a < 9; a++) {
-          const pulse = 0.46 + 0.05 * Math.sin(clock * 2 - (a % 3) - Math.floor(a / 3) + i);
+          const pulse = 0.48 + 0.03 * Math.sin(clock * 2 - (a % 3) - Math.floor(a / 3) + i);
           ctx.beginPath(); ctx.arc(X(qx + cx + 2 + (a % 3)), Y(qy + cy + 2 + Math.floor(a / 3)), m * pulse * p, 0, 6.2832); ctx.fill();
         }
       });
 
-      const k = clamp(acc / pace()), head = snake[0];
+      const k = clamp(acc / pace());
       ctx.fillStyle = `rgb(${ink})`;
       food.forEach(f => {
         if (f.gone) { if (clock > f.born && !onBody(f.x, f.y)) f.gone = false; else return; }
         const p = still ? 1 : ease((clock - f.born) / 0.5);
         if (!p) return;
-        const near = clamp(1 - Math.hypot(f.x - head[0], f.y - head[1]) / 5);
-        ctx.globalAlpha = p * f.a * (0.72 + near * 0.28);
+        ctx.globalAlpha = p * f.a;
         ctx.beginPath(); ctx.arc(X(f.x), Y(f.y), m * 0.49 * p, 0, 6.2832); ctx.fill();
       });
 
-      /* Body: one rounded line gliding between cells, fading towards the tail */
+      /* Body: gliding between cells, fading towards the tail. Between the dots of
+         the code it shrinks to a speck, too small for a scanner to take for one. */
+      const full = c => play || c[0] < qx - QUIET || food.get(key(...c))?.gone === false ? 1 : 0.4;
+      const sizes = snake.map((s, i) => { const b = prev[i] || prev[prev.length - 1] || s; return full(b) * (1 - k) + full(s) * k; });
       const pts = snake.map((s, i) => {
         const b = prev[i] || prev[prev.length - 1] || s;
         return Math.abs(s[0] - b[0]) + Math.abs(s[1] - b[1]) > 1 ? s : [b[0] + (s[0] - b[0]) * k, b[1] + (s[1] - b[1]) * k];
@@ -143,11 +146,11 @@ export default function SnakeField({ dark, held = false }) {
       const shown = still ? 1 : ease((clock - 1.2) / 0.6);
       for (let i = pts.length - 1; i >= 0; i--) {
         const f = 1 - i / pts.length;
-        ctx.globalAlpha = (0.25 + 0.75 * f) * shown; ctx.fillStyle = `rgb(${HOT})`;
-        ctx.beginPath(); ctx.arc(X(pts[i][0]), Y(pts[i][1]), m * (0.36 + 0.16 * f), 0, 6.2832); ctx.fill();
+        ctx.globalAlpha = (0.25 + 0.75 * f) * shown; ctx.fillStyle = hot;
+        ctx.beginPath(); ctx.arc(X(pts[i][0]), Y(pts[i][1]), m * (0.38 + 0.13 * f) * sizes[i], 0, 6.2832); ctx.fill();
       }
-      ctx.globalAlpha = shown; ctx.fillStyle = "#fff";
-      ctx.beginPath(); ctx.arc(X(pts[0][0]) + dir[0] * m * 0.14, Y(pts[0][1]) + dir[1] * m * 0.14, m * 0.13, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = shown; ctx.fillStyle = lit ? "#121212" : "#fff";
+      ctx.beginPath(); ctx.arc(X(pts[0][0]) + dir[0] * m * 0.14, Y(pts[0][1]) + dir[1] * m * 0.14, m * 0.13 * sizes[0], 0, 6.2832); ctx.fill();
       ctx.globalAlpha = 1;
     };
     const pace = () => (play ? Math.max(0.075, 0.125 - eaten * 0.0006) : 0.15);
@@ -200,8 +203,8 @@ export default function SnakeField({ dark, held = false }) {
   return (
     <div className="snake" style={held ? { visibility: "hidden" } : undefined}>
       <div className="snake-label">
-        <span>... /snake ...</span>
-        <span role="status">{playing ? `${score} eaten` : best ? `best ${best}, ${TAP} to retry` : `${TAP} to play`}</span>
+        <a href="https://www.linkedin.com/in/raghul-prasanth/" target="_blank" rel="noopener noreferrer">scan for LinkedIn</a>
+        <span role="status">{playing ? `${score} eaten` : best ? `best ${best}, ${TAP} to retry` : `${TAP} to play snake`}</span>
       </div>
       <button ref={stage} className={`snake-stage${playing ? " playing" : ""}`} onClick={() => api.current.start()} aria-label="Play snake with the arrow keys or by swiping"><canvas ref={canvas} aria-hidden="true" /></button>
     </div>

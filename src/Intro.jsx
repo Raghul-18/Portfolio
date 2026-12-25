@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
-import { BRIGHT } from "./palette";
+import { tones } from "./palette";
 import { QR } from "./qrMatrix";
 
-const N = QR.length, CORNERS = [[0, 0], [N - 7, 0], [0, N - 7]], HOT = BRIGHT[0];
+const N = QR.length, CORNERS = [[0, 0], [N - 7, 0], [0, N - 7]];
 const clamp = v => Math.max(0, Math.min(1, v));
 const inOut = v => { const t = clamp(v); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
 const hash = (x, y) => { const s = Math.sin(x * 12.99 + y * 78.23) * 43758.5453; return s - Math.floor(s); };
@@ -38,16 +38,16 @@ export default function Intro({ dark, onReveal, onDone }) {
       back.current.style.opacity = 1 - inOut((run - 0.05) / 0.6);
       ctx.clearRect(0, 0, w, h);
       const ring = clamp(run / 0.16);
-      ctx.strokeStyle = night ? "rgba(255,255,255,.15)" : "rgba(0,0,0,.15)"; ctx.lineWidth = m * (1 - ring * 0.7); ctx.globalAlpha = show * (1 - ring);
+      const grey = night ? "rgb(158,158,163)" : "rgb(92,92,97)", hot = tones(night)[0];
+      ctx.strokeStyle = grey; ctx.lineWidth = m * (1 - ring * 0.7); ctx.globalAlpha = show * (1 - ring);
       if (ring < 1) for (const [cx, cy] of CORNERS) {
         const q = 1 + ring * 0.35, s = 6 * m * (1 + ring * 0.25);
         ctx.beginPath(); ctx.roundRect(w / 2 + (cx + 3.5 - N / 2) * m * q - s / 2, h / 2 + (cy + 3.5 - N / 2) * m * q - s / 2, s, s, m * 2); ctx.stroke();
       }
-      const grey = night ? "rgb(122,122,126)" : "rgb(138,138,142)";
       for (const b of BITS) {
         const u = clamp((run - b.late) / 0.79), go = 1 - Math.pow(1 - u, 3), fly = go * b.far * reach;
         const v = 1 - inOut((u - 0.12) / 0.88); if (v <= 0) continue;
-        ctx.globalAlpha = show * v * (b.hot ? 1 : 0.74); ctx.fillStyle = b.hot ? HOT : grey;
+        ctx.globalAlpha = show * v; ctx.fillStyle = b.hot ? hot : grey;
         ctx.beginPath(); ctx.arc(w / 2 + b.dx * m + Math.cos(b.a) * fly, h / 2 + b.dy * m + Math.sin(b.a) * fly, m * 0.48 * (1 + (b.big - 1) * go), 0, 6.2832); ctx.fill();
       }
       if (t >= APPEAR + HOLD + MOVE) finish(); else raf = requestAnimationFrame(draw);

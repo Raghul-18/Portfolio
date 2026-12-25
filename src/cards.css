@@ -10,7 +10,7 @@
 .article-card { background: color-mix(in srgb, var(--lead) 18%, var(--bg)); } .article-card .chip.accent { background: color-mix(in srgb, var(--lead) 34%, var(--bg)); color: var(--white); }
 .hero-social > a { background: var(--panel); } .hero-social > a:hover { background: var(--panel-2); }
 .snake { position: relative; display: flex; flex-direction: column; height: 400px; margin-top: 40px; opacity: 0; animation: fadeSlideUp .7s cubic-bezier(.22,1,.36,1) .5s forwards; }
-.snake-label { width: var(--qr, 100%); margin-left: auto; display: flex; justify-content: space-between; margin-bottom: 10px; font: 10px/1.6 'Fira Code', monospace; letter-spacing: .08em; color: var(--mid); }
+.snake-label { width: var(--qr, 100%); margin-left: auto; display: flex; justify-content: space-between; margin-bottom: 10px; font: 10px/1.6 'Fira Code', monospace; letter-spacing: .08em; color: var(--mid); } .snake-label a { color: inherit; text-decoration: none; } .snake-label a:hover { color: var(--white); }
 .snake-stage { position: relative; flex: 1; min-height: 0; padding: 0; background: none; border: 0; cursor: pointer; outline-offset: 4px; }
 .snake-stage.playing { cursor: default; touch-action: none; }
 .snake-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
