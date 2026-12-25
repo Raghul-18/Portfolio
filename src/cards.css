@@ -159,3 +159,12 @@
   .term { align-items: flex-start !important; padding-top: 12px; } .term > div { max-height: calc(100dvh - 24px) !important; }
 }
 @media (max-width: 430px) { .nav-resume { display: none !important; } }
+/* Patch */
+.patch-blast { position: fixed; inset: 0; z-index: 97; width: 100%; height: 100%; pointer-events: none; }
+.patch-peek { position: absolute; right: 18px; bottom: 46px; pointer-events: none; animation: patch-in 1.4s linear both; } .patch-peek canvas { display: block; }
+.patch-peek b { position: absolute; right: 100%; top: 0; margin-right: -16px; font: 700 20px 'Fira Code', monospace; color: #fff; animation: patch-ask .4s cubic-bezier(.22,1,.36,1) both; }
+.patch-peek.ache-1 b { animation-delay: 1.4s; } .patch-peek.ache-2 { animation: none; }
+@keyframes patch-in { from { transform: translateX(130px); } } @keyframes patch-ask { from { opacity: 0; transform: translateY(8px) scale(.6); } }
+.patch-perch { position: fixed; z-index: 97; left: max(10px, calc(var(--gutter) - 66px)); bottom: calc(var(--trail) - 1px); padding: 0; background: none; border: 0; line-height: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .45s cubic-bezier(.22,1,.36,1); }
+.patch-perch:hover, .patch-perch:focus-visible { transform: translateY(-4px); transition-delay: .7s; } .patch-perch.away { transform: translateY(80px); transition-delay: 0s; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .patch-peek, .patch-peek * { animation: none !important; } .patch-perch { transition: none; } }

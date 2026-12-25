@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { tones } from "./palette";
 import { QR } from "./qrMatrix";
+import { field } from "./patchDots";
 
 const N = QR.length;
 const QUIET = 4; // empty columns a scanner needs beside the code
@@ -31,7 +32,7 @@ export default function SnakeField({ dark, held = false }) {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let w = 0, h = 0, m = 0, cols = 0, rows = 0, ox = 0, oy = 0, qx = 0, qy = 0;
     let food = new Map(), snake = [], prev = [], dir = [1, 0], turns = [], path = [], grow = 0;
-    let raf = 0, clock = 0, last = 0, acc = 0, play = false, eaten = 0, crash = -9, ready = false;
+    let raf = 0, clock = 0, last = 0, acc = 0, play = false, eaten = 0, crash = -9, ready = false, lent = false;
 
     const key = (x, y) => y * 1000 + x;
     const wall = (x, y) => x < 0 || y < 0 || x >= cols || y >= rows || inCorner(x - qx, y - qy);
@@ -110,6 +111,7 @@ export default function SnakeField({ dark, held = false }) {
 
     const paint = () => {
       if (!ready) return;
+      if (lent) { ctx.clearRect(0, 0, w, h); return; }
       const lit = night.current, ink = lit ? [158, 158, 163] : [92, 92, 97], hot = tones(lit)[0];
       const X = x => ox + (x + 0.5) * m, Y = y => oy + (y + 0.5) * m;
       ctx.clearRect(0, 0, w, h); ctx.globalAlpha = 1;
@@ -157,12 +159,35 @@ export default function SnakeField({ dark, held = false }) {
     const loop = now => {
       raf = requestAnimationFrame(loop);
       if (!ready) return;
-      if (wait.current.held) { last = now; return; }
+      if (wait.current.held || lent) { last = now; return; }
       const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
       if (clock > 1.8) acc += dt;
       while (acc >= pace()) { acc -= pace(); step(); }
       paint();
     };
+
+    /* Every dot as drawn, for Patch to throw around */
+    const inventory = () => {
+      const ink = night.current ? "rgb(158,158,163)" : "rgb(92,92,97)", hot = tones(night.current)[0], all = [];
+      const add = (x, y, color, alpha, r = 0.49) => all.push({ x: ox + (x + 0.5) * m, y: oy + (y + 0.5) * m, r: r * m, color, alpha });
+      food.forEach(f => { if (!f.gone) add(f.x, f.y, ink, f.a); });
+      CORNERS.forEach(([cx, cy]) => {
+        for (let a = 0; a < 9; a++) add(qx + cx + 2 + (a % 3), qy + cy + 2 + Math.floor(a / 3), hot, 1);
+        for (let a = 0; a < 7; a++) for (let b = 0; b < 7; b++) {
+          const ex = a === 0 || a === 6, ey = b === 0 || b === 6, pull = ex && ey ? 0.55 : 0;
+          if (ex || ey) add(qx + cx + a + (a ? -pull : pull), qy + cy + b + (b ? -pull : pull), ink, 1, 0.52);
+        }
+      });
+      snake.forEach((s, i) => add(s[0], s[1], hot, 1 - i / snake.length, food.get(key(...s))?.gone === false ? 0.49 : 0.18));
+      return all;
+    };
+    field.box = () => {
+      if (!ready) return null;
+      const r = cv.getBoundingClientRect();
+      return { left: r.left, top: r.top, bottom: r.bottom, cx: ox + (qx + N / 2) * m, cy: oy + (qy + N / 2) * m, side: N * m };
+    };
+    field.take = () => { stop(); const all = inventory(); lent = true; paint(); return all; };
+    field.give = () => { if (lent) clock = Math.max(clock, 3); lent = false; paint(); }; // already grown in
 
     const size = new ResizeObserver(() => { layout(); paint(); });
     const seen = new IntersectionObserver(([e]) => {
@@ -190,11 +215,12 @@ export default function SnakeField({ dark, held = false }) {
     };
     const up = () => { touch = null; };
     layout();
-    api.current = { start: () => { if (ready && !play && !still) start(); }, paint };
+    api.current = { start: () => { if (ready && !play && !still && !lent) start(); }, paint };
     size.observe(el); seen.observe(el);
     window.addEventListener("keydown", onKey);
     el.addEventListener("pointerdown", down); el.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
     return () => {
+      field.box = field.take = field.give = null;
       cancelAnimationFrame(raf); size.disconnect(); seen.disconnect(); window.removeEventListener("keydown", onKey);
       el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
     };

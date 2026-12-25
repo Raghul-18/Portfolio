@@ -21,7 +21,15 @@ function Dino({ size = 26, color = "var(--white)" }) {
   );
 }
 
-export default function Journey({ onTravel, onTerminal }) {
+export default function Journey({ onTravel, onTerminal, onPoke }) {
+  const pokes = useRef({ n: 0, at: 0 });
+  /* Five quick taps on the dino wake something up */
+  const poke = e => {
+    const p = pokes.current, quick = e.timeStamp - p.at < 600;
+    p.n = quick ? p.n + 1 : 1; p.at = e.timeStamp;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) e.currentTarget.firstChild.animate({ translate: ["0 0", "0 -5px", "0 0"] }, 180);
+    if (p.n >= 5) { p.n = 0; onPoke(); }
+  };
   const walker = useRef(null), done = useRef(null);
   const [here, setHere] = useState(0);
 
@@ -61,7 +69,7 @@ export default function Journey({ onTravel, onTerminal }) {
       <button className="journey-term" onClick={onTerminal} aria-label="Open the terminal"><kbd>/</kbd><span>Open the terminal</span></button>
       <div className="journey-track">
         <div className="journey-line"><i ref={done} /></div>
-        <div ref={walker} className="journey-walker" data-dir="on"><Dino /></div>
+        <div ref={walker} className="journey-walker" data-dir="on" onClick={poke}><Dino /></div>
         {STOPS.map((s, i) => (
           <button key={s.id} className={`journey-stop${i === here ? " here" : ""}${i < here ? " past" : ""}`} style={{ left: `${(i / (STOPS.length - 1)) * 100}%`, "--stop": BRIGHT[i] }}
             onClick={() => onTravel(s.id)} aria-label={s.label} aria-current={i === here ? "step" : undefined}>

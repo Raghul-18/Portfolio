@@ -18,7 +18,7 @@ body { margin: 0; padding: 0 0 var(--trail); overflow-x: hidden; background: #12
 .journey-stop i { width: 6px; height: 6px; border-radius: 50%; background: rgba(128,128,128,.55); transition: background .3s, box-shadow .3s; } .journey-stop.past i { background: var(--mid); } .journey-stop.here i { background: var(--stop); box-shadow: 0 0 0 3px color-mix(in srgb, var(--stop) 25%, transparent); }
 .journey-line { position: absolute; left: 0; right: 0; top: 24px; height: 2px; background: repeating-linear-gradient(90deg, rgba(128,128,128,.4) 0 5px, transparent 5px 10px); }
 .journey-line i { display: block; height: 100%; width: 0; background: var(--mid); }
-.journey-walker { position: absolute; z-index: 1; bottom: 20px; left: 0; margin-left: -13px; pointer-events: none; }
+.journey-walker { position: absolute; z-index: 1; bottom: 20px; left: 0; margin-left: -13px; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
 .journey-walker > svg { transition: transform .2s; }
 .journey-walker[data-dir=back] { scale: -1 1; }
 .journey-walker .leg-b { transform: translateY(-1px); }
