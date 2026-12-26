@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/verso", "destination": "https://raghul-prasanth-verso.vercel.app/" },
+    { "source": "/verso/(.*)", "destination": "https://raghul-prasanth-verso.vercel.app/$1" }
+  ]
+}

@@ -138,4 +138,57 @@ const forget = {
   after(x, y, b, a, t) { const gone = ease((Math.sin(t * 0.9) - hash(x, y) + 0.35) * 2.2); return b > 0.5 ? [1 - gone * 0.86, 1 - gone] : [hash(x, y + 9) < gone * 0.07 ? 0.4 : b, a]; },
 };
 
-export const SCENES = { drift, gostat, chat, wrap, lender, forget };
+/* ── Verso: a page to read, a page to write, a page to keep, each turned over
+   like paper. The notch beside the volume buttons says when ── */
+const LOCK = ["00111100", "01100110", "01000010", "01000010", "11111111", "11111111", "11100111", "11100111", "11111111", "11111111"];
+const verso = {
+  pitch: 11,
+  draw() {},
+  after(x, y, b, a, t, c, r) {
+    const each = 4.6, over = 1.25, k = Math.floor(t / each) % 3, now = t % each, u = clamp((now - each + over) / over);
+    const wide = c > 52, x0 = wide ? 17 : 3, x1 = c - (wide ? 9 : 7), y0 = wide ? 5 : 2, gap = wide ? 4 : 3, rows = Math.floor((r - y0 - (wide ? 6 : 5)) / gap), mid = Math.round((x0 + x1) / 2);
+    /* one dot of a printed line: words with gaps, and a short last line */
+    const line = (px, n, seed) => {
+      if (px < x0 || px > x1 || (n % 4 === 3 && px > mix(x0, x1, 0.6))) return 0;
+      let at = x0, i = 0;
+      while (at <= px) { const word = 2 + Math.floor(hash(n * 7 + i, seed) * 6); if (px < at + word) return 1; at += word + 1; i++; }
+      return 0;
+    };
+    const page = (n, px, py, s) => {
+      const row = (py - y0) / gap, i = Math.floor(row), ink = i >= 0 && i < rows && row === i;
+      if (n === 0) { /* read: a sentence is held, and kept */
+        const mark = i === 2 || i === 3, kept = mark && py >= y0 && px >= x0 && px <= x1 && (px - x0) / (x1 - x0) < ease((s - 0.9 - (i - 2) * 0.45) / 0.55);
+        if (!ink) return [0, 0];
+        const on = line(px, i, 3);
+        return kept ? [on ? 1 : 0.34, 1] : [on * 0.5, 0];
+      }
+      if (n === 1) { /* write: a voice, and its words underneath */
+        const cy = y0 + (wide ? 7 : 4), tall = (wide ? 7 : 4) * (0.25 + 0.75 * Math.abs(Math.sin(px * 0.55 + s * 3.1) * Math.sin(px * 0.21 - s * 1.7))), heard = clamp(s / 3.1);
+        if (px >= x0 && px <= x1 && Math.abs(py - cy) <= (wide ? 7 : 4)) return (px - x0) % 2 ? [0, 0] : [Math.abs(py - cy) < tall ? ((px - x0) / (x1 - x0) < heard ? 1 : 0.32) : 0, 1];
+        const first = Math.ceil((cy + (wide ? 9 : 5) - y0) / gap), lines = Math.max(1, rows - first), typed = clamp((s - 0.35) / 2.9) * lines - (i - first);
+        return ink && i >= first && (px - x0) / (x1 - x0) < typed ? [line(px, i, 8) * 0.62, 0] : [0, 0];
+      }
+      /* keep: the words scramble, and the lock closes over them */
+      const z = wide ? 2 : 1, cx = mid - 4 * z, cy = Math.round(r * 0.47) - 5 * z, shut = ease((s - 1.1) / 0.35), lift = Math.round((1 - shut) * 2);
+      const qx = Math.floor((px - cx) / z), qy = Math.floor((py - cy) / z), bit = (gx, gy) => LOCK[gy]?.[gx] === "1";
+      const near = px >= cx - 2 && px < cx + 8 * z + 2 && py >= cy - 2 - 2 * z && py < cy + 10 * z + 2;
+      if (near) return [(qy >= 4 ? bit(qx, qy) : qy + lift < 4 && bit(qx, qy + lift)) ? mix(0.75, 1, shut) : 0, shut];
+      const mess = ease((s - 0.6 - hash(px, py) * 0.6) / 0.3), plain = ink ? line(px, i, 5) * 0.5 : 0, noise = hash(px + Math.floor(s * 5) * 13 * (s < 2.2), py) < 0.3 ? 0.13 + hash(py, px) * 0.2 : 0;
+      return [px < x0 || px > x1 || py < y0 || py >= y0 + rows * gap ? 0 : mix(plain, noise, mess), 0];
+    };
+    /* the notch, in from the right edge just before the page turns */
+    const pop = ease((now - each + over + 0.6) / 0.25) * (1 - ease((u - 0.25) / 0.2)), ny = Math.round(r * 0.36), H = wide ? 6 : 4, dy = Math.abs(y - ny);
+    const bay = (wide ? 7 : 5) * pop * (1 - ease((dy - H * 0.55) / (H * 0.6)));
+    if (pop > 0.05 && c - 1 - x < bay) { const ax = c - (wide ? 4 : 3), arrow = Math.abs(x - ax) + (y - ny) === 1 && y >= ny - 1 && Math.abs(x - ax) <= 2; return arrow && pop > 0.9 ? [0.04, 0] : [1, 1]; }
+    if (!u) return page(k, x, y, now);
+    /* the same fold as the app: the corner is carried across, up a little on the way */
+    const e = ease(u), W = c - 1, Hh = r - 1, tx = W - 2 * W * e, ty = Hh - Hh * 0.3 * Math.sin(Math.PI * e), vx = W - tx, vy = Hh - ty, len = Math.hypot(vx, vy) || 1, nx = vx / len, nY = vy / len;
+    const d = (x - (W + tx) / 2) * nx + (y - (Hh + ty) / 2) * nY;
+    if (d > 0) { const [v, hue] = page((k + 1) % 3, x, y, 0); return [v * clamp(d / 7), hue]; }
+    const bx = x - 2 * d * nx, by = y - 2 * d * nY;
+    if (bx <= W + 0.5 && by <= Hh + 0.5 && by >= -0.5 && bx >= -0.5) return [mix(0.42, 0.95, ease(-d / Math.min(9, len / 2 + 1))), 1];
+    return page(k, x, y, now);
+  },
+};
+
+export const SCENES = { drift, gostat, chat, wrap, lender, verso, forget };

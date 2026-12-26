@@ -113,6 +113,15 @@ const WORK = [
 /* status: live | opensource | indev | private */
 const PROJECTS = [
   {
+    id: 8, tags: ["Flutter", "Dart", "Kotlin", "AES-256", "Design System"], areas: ["Mobile"],
+    name: "Verso", status: ["indev"],
+    hook: "A reader, a notebook and a private vault, in one Android app.",
+    why: "Books, notes and private files live in separate apps, and none of them feel like paper.",
+    how: "A page-turn engine built from scratch in Flutter, worked by the volume buttons. Speech becomes words on the phone, AES-256 locks the vault, and the app never goes online.",
+    scene: "verso", caption: "Read it. Write it. Keep it.", color: [255, 90, 0], tone: "#c24300", paper: true, // the app's own colours
+    siteLink: "/verso/",
+  },
+  {
     id: 7, tags: ["Python", "Machine Learning", "Continual Learning", "Algorithm"], areas: ["AI"],
     name: "DRIFT", status: ["research"],
     hook: "Helps AI learn new things without forgetting old ones.",
@@ -179,7 +188,7 @@ const PROJECTS = [
   },
 ];
 
-const AREAS = ["AI", "Backend", "Full-Stack"];
+const AREAS = ["AI", "Mobile", "Backend", "Full-Stack"];
 
 const STATUS_CONFIG = {
   live:       { label: "Live" },
@@ -198,7 +207,7 @@ const DOES = [
 
 const STACK = [
   { title: "Backend", items: ["Python", "Golang", "Node.js", "Gin", "REST APIs", "Microservices", "WebSockets"] },
-  { title: "Frontend", items: ["React", "NextJs", "ReactNative", "TypeScript", "Tailwind CSS"] },
+  { title: "Frontend", items: ["React", "NextJs", "ReactNative", "Flutter", "TypeScript", "Tailwind CSS"] },
   { title: "Cloud & DB", items: ["OCI", "Oracle VBCS", "PostgreSQL", "Redis", "MongoDB"] },
   { title: "Design", items: ["Figma", "Adobe XD", "Prototyping", "Wireframing", "UI/UX"] },
   { title: "DevOps", items: ["Docker", "Git", "JIRA", "Kafka", "CI/CD", "Linux"] },
@@ -1924,6 +1933,19 @@ export default function Portfolio() {
   }, []);
 
 
+  /* Coming back from a project's site lands on the projects */
+  useEffect(() => {
+    const target = location.hash && document.getElementById(location.hash.slice(1));
+    if (!target) return;
+    /* stay on it while fonts and pictures settle, until the visitor moves */
+    const land = () => target.scrollIntoView({ behavior: "instant" }), size = new ResizeObserver(land), moves = ["wheel", "touchstart", "pointerdown", "keydown"];
+    const stop = () => { size.disconnect(); clearTimeout(end); moves.forEach(m => removeEventListener(m, stop)); };
+    const end = setTimeout(stop, 2500);
+    land(); size.observe(document.body);
+    moves.forEach(m => addEventListener(m, stop, { passive: true }));
+    return stop;
+  }, []);
+
   /* Terminal shortcut: press "/" */
   useEffect(() => {
     const onKey = e => {
@@ -2232,7 +2254,7 @@ export default function Portfolio() {
           {PROJECTS.filter(p => !activeTag || p.areas.includes(activeTag) || p.tags.includes(activeTag)).map((p, pi, list) => (
             <div key={p.id} className="project-slot" style={{ "--n": pi, viewTransitionName: `project-${p.id}` }}>
               <FadeIn>
-                <article className={`card project-card p-${p.scene}`} style={{ "--accent": `rgb(${p.color})`, "--tone": tones(dark)[RGB.indexOf(p.color)], "--glow": p.color.join() }}>
+                <article className={`card project-card p-${p.scene}`} style={{ "--accent": `rgb(${p.color})`, "--tone": p.tone || tones(dark)[RGB.indexOf(p.color)], "--glow": p.color.join() }}>
                   <div className="project-text">
                     <div className="project-top">
                       <span className="project-no">{String(pi + 1).padStart(2, "0")}<i> / {String(list.length).padStart(2, "0")}</i></span>
@@ -2249,8 +2271,9 @@ export default function Portfolio() {
                         <button key={t} className={`chip${activeTag === t ? " on" : ""}`} aria-pressed={activeTag === t} onClick={() => setActiveTag(activeTag === t ? null : t)}>{t}</button>
                       ))}
                     </div>
-                    {(p.githubLink || p.articleLink) && (
+                    {(p.siteLink || p.githubLink || p.articleLink) && (
                       <div className="project-links">
+                        {p.siteLink && <a href={p.siteLink}>Open {p.name} <b>→</b></a>}
                         {p.githubLink && <a href={p.githubLink} target="_blank" rel="noreferrer"><GithubIcon /> View code <b>→</b></a>}
                         {p.articleLink && <a href={p.articleLink} target="_blank" rel="noreferrer">Read article <b>→</b></a>}
                       </div>
@@ -2258,8 +2281,9 @@ export default function Portfolio() {
                     </div>
                   </div>
                   <div className="project-scene">
-                    <DotScene scene={p.scene} color={p.color} dark={dark} pitch={phone && p.scene === "lender" ? 8 : undefined} />
+                    <DotScene scene={p.scene} color={p.color} dark={dark && !p.paper} pitch={phone && p.scene === "lender" ? 8 : undefined} />
                     <span>{p.caption}</span>
+                    {p.siteLink && <a className="scene-link" href={p.siteLink} tabIndex={-1} aria-hidden="true" />}
                   </div>
                 </article>
               </FadeIn>
@@ -2268,7 +2292,7 @@ export default function Portfolio() {
         </div>
         <div className="swipe-dots">
           {PROJECTS.filter(p => !activeTag || p.areas.includes(activeTag) || p.tags.includes(activeTag)).map((p, i) => (
-            <button key={p.id} className={i === card ? "on" : ""} style={{ "--accent": tones(dark)[RGB.indexOf(p.color)] }} aria-label={`Show ${p.name}`} aria-current={i === card} onClick={() => goCard(i)}><i /></button>
+            <button key={p.id} className={i === card ? "on" : ""} style={{ "--accent": p.tone || tones(dark)[RGB.indexOf(p.color)] }} aria-label={`Show ${p.name}`} aria-current={i === card} onClick={() => goCard(i)}><i /></button>
           ))}
         </div>
       </section>
