@@ -1742,7 +1742,7 @@ function Terminal({ onClose, dark, onThemeToggle, onDinoOpen, onPatch }) {
 
 /* ─── COUNT UP ─── */
 function CountUp({ target, suffix = "", duration = 1800 }) {
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState(() => (typeof document === "undefined" ? target : 0)); // the real number while pre-rendering
   const [ref, visible] = useFadeIn();
   const started = useRef(false);
   useEffect(() => {
@@ -2048,10 +2048,10 @@ export default function Portfolio() {
 
       {/* ── NAV ── */}
       <nav className="site-nav" style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "9px var(--gutter)", background: "var(--bg)", borderBottom: divider }}>
-        <div style={{ fontFamily: "'Fira Code',monospace", fontWeight: 600, fontSize: 15, color: "var(--white)", lineHeight: 1.3 }}>
-          Raghul Prasanth S P
+        <h1 style={{ margin: 0, fontFamily: "'Fira Code',monospace", fontWeight: 600, fontSize: 15, color: "var(--white)", lineHeight: 1.3 }}>
+          Raghul Prasanth S P{" "}
           <span style={{ display: "block", fontWeight: 300, color: "var(--mid)", fontSize: 11 }}>Integration Engineer · Full-Stack Developer</span>
-        </div>
+        </h1>
         <ul className="nav-links-desktop" style={{ display: "flex", gap: 36, listStyle: "none" }}>
           {navLinks.map(l => (
             <li key={l.id} style={{ position: "relative" }}>
